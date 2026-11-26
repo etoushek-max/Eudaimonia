@@ -1,12 +1,14 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { ApiError as GeminiError } from '@google/genai';
 
+import { parseAreaDetail, type AreaDetail } from '@/lib/area-detail';
 import { parseInfluences } from '@/lib/influences';
 import { parseLifeMap } from '@/lib/life-map';
 import { COACH_MODES, hasCredentials, runCoach, type CoachMode, type CoachRequest } from '@/server/coach';
 
 const MAX_MESSAGES = 300;
 const MAX_TEXT = 20_000;
+const MAX_AREA_DETAILS = 20;
 
 function bad(message: string, status = 400) {
   return Response.json({ error: message }, { status });
@@ -30,6 +32,13 @@ function parse(body: unknown): CoachRequest | string {
   if ((b.lifeMap != null && !lifeMap) || (b.previousLifeMap != null && !previousLifeMap)) return 'Invalid life map.';
   const influences = b.influences == null ? null : parseInfluences(b.influences);
   if (b.influences != null && !influences) return 'Invalid influences.';
+  let areaDetails: AreaDetail[] = [];
+  if (b.areaDetails != null) {
+    if (!Array.isArray(b.areaDetails) || b.areaDetails.length > MAX_AREA_DETAILS) return 'Invalid area breakdowns.';
+    const parsed = b.areaDetails.map(parseAreaDetail);
+    if (parsed.some((d) => !d)) return 'Invalid area breakdowns.';
+    areaDetails = parsed as AreaDetail[];
+  }
   return {
     mode: b.mode as CoachMode,
     messages: b.messages as CoachRequest['messages'],
@@ -40,6 +49,7 @@ function parse(body: unknown): CoachRequest | string {
     lifeMap,
     previousLifeMap,
     influences,
+    areaDetails,
   };
 }
 

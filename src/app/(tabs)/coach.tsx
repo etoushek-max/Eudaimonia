@@ -1,15 +1,19 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 
+import { CoachAvatar, type CoachMood } from '@/components/coach-avatar';
 import { InfluencesForm } from '@/components/influences-form';
 import { LifeMapForm } from '@/components/life-map';
 import { MicButton } from '@/components/mic-button';
+import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, Pill, Row, Screen } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
+import { recentDetails } from '@/lib/area-detail';
+import { extractChoices, withoutChoices } from '@/lib/choices';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
@@ -17,6 +21,7 @@ import { extractProfile, messageText, withoutProfile } from '@/lib/profile';
 import { todaySummary } from '@/lib/progress';
 import type { ChatMessage } from '@/lib/types';
 import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
+import { HOME } from '@/lib/routes';
 import { useStore } from '@/state/store';
 
 type Tab = 'coach' | 'checkin';
@@ -33,7 +38,7 @@ export default function CoachScreen() {
   const [pendingMap, setPendingMap] = useState<LifeMap | null>(null);
   const [showInfluences, setShowInfluences] = useState(false);
   const theme = useTheme();
-  // A ?tab=checkin link from the Today screen wins until the user picks a tab here.
+  // A ?tab=checkin link from the Welcome screen wins until the user picks a tab here.
   const [chosen, setChosen] = useState<Tab>('coach');
   const tab: Tab = params.tab === 'checkin' ? 'checkin' : chosen;
   const setTab = (t: Tab) => {
@@ -74,6 +79,7 @@ export default function CoachScreen() {
         lifeMap: maps.at(-1) ?? null,
         previousLifeMap: maps.at(-2) ?? null,
         influences: newInfluences ?? data.influences,
+        areaDetails: recentDetails(data.areaDetails),
       });
       saveThread([...messages, { role: 'assistant', content: reply.content }]);
       const profile = extractProfile(reply.text);
@@ -104,13 +110,17 @@ export default function CoachScreen() {
   }, [thread.length, busy]);
 
   const lastIsUser = thread.length > 0 && thread[thread.length - 1].role === 'user';
+  // Buttons for the coach's latest question, if it offered choices. They go once it's answered.
+  const last = thread.at(-1);
+  const choices = last?.role === 'assistant' && !busy ? extractChoices(messageText(last)) : null;
   if (!loaded) return <Screen scroll={false}>{null}</Screen>;
 
   // Onboarding starts visually with the life map, not a blank chat. ?lifemap=retake re-measures it.
   if (tab === 'coach' && params.influences === 'edit') {
     const leave = () => {
       router.setParams({ influences: undefined });
-      router.navigate('/vision');
+      // Back to where they came from: Settings after setup, the Setup tab during it.
+      router.navigate(data.profile ? '/settings' : HOME);
     };
     return (
       <Screen>
@@ -134,7 +144,8 @@ export default function CoachScreen() {
       <Screen>
         <InfluencesForm
           initial={data.influences}
-          finishLabel="Start my first session"
+          finishLabel="Meet my coach →"
+          finishNote="That’s your profile done. Next, a relaxed chat with your coach, at your own pace."
           onCancel={() => setShowInfluences(false)}
           onDone={(inf) => {
             setInfluences(inf);
@@ -178,6 +189,7 @@ export default function CoachScreen() {
   return (
     <Screen scroll={false}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+        {thread.length > 0 && <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />}
         <Row style={styles.header}>
           <Pill label="Coach" selected={tab === 'coach'} onPress={() => setTab('coach')} />
           <Pill label="Today's check-in" selected={tab === 'checkin'} onPress={() => setTab('checkin')} />
@@ -198,9 +210,10 @@ export default function CoachScreen() {
           renderItem={({ item }) => <Bubble message={item} />}
           ListFooterComponent={
             <>
+              {choices && <QuickReplies key={thread.length} choices={choices} onSend={(t) => send(t)} />}
               {busy && (
                 <Row style={styles.thinking}>
-                  <ActivityIndicator color={theme.accent} />
+                  <CoachAvatar size={30} mood="thinking" />
                   <ThemedText type="small" themeColor="textSecondary">
                     Your coach is thinking…
                   </ThemedText>
@@ -262,10 +275,11 @@ function Intro({
   if (tab === 'checkin') {
     return (
       <Card>
+        <IntroFace />
         <ThemedText type="smallBold">Today’s check-in</ThemedText>
         <ThemedText>
           {hasHabits
-            ? 'Mark your habits on the Today tab first, then check in. It takes under a minute.'
+            ? 'Mark your habits on the Welcome tab first, then check in. It takes under a minute.'
             : 'Once you have habits, check in here each day. It takes under a minute.'}
         </ThemedText>
         <Button label="Start check-in" onPress={() => onStart('Check-in for today.')} />
@@ -274,11 +288,12 @@ function Intro({
   }
   return (
     <Card>
-      <ThemedText type="smallBold">{hasProfile ? 'Talk to your coach' : 'Your first session'}</ThemedText>
+      <IntroFace />
+      <ThemedText type="smallBold">{hasProfile ? 'Talk to your coach' : 'Meet your coach'}</ThemedText>
       <ThemedText>
         {hasProfile
           ? 'Talk through a miss, plan your week, or ask for your weekly review.'
-          : "About 10 minutes. We'll start with what matters most to you. You can type or use your keyboard's microphone to answer by voice."}
+          : "A relaxed chat, at your own pace. We'll start with what matters most to you. Type, or tap 🎙 to answer by voice."}
       </ThemedText>
       <Button
         label={hasProfile ? 'Start a conversation' : "Let's begin"}
@@ -292,18 +307,16 @@ function Bubble({ message }: { message: ChatMessage }) {
   const theme = useTheme();
   const mine = message.role === 'user';
   const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
-  const { text, hadPlan } = withoutWeekPlan(withoutVision);
+  const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutVision);
+  const text = withoutChoices(withoutPlan);
   if (!text && !hadProfile && !hadPlan) return null;
-  return (
+  const bubble = (
     <View
       style={[
         styles.bubble,
         mine
           ? { alignSelf: 'flex-end', backgroundColor: theme.accent }
-          : {
-              alignSelf: 'flex-start',
-              backgroundColor: theme.backgroundElement,
-            },
+          : { backgroundColor: theme.backgroundElement, flexShrink: 1, maxWidth: undefined },
       ]}>
       {text ? (
         <ThemedText selectable style={mine ? { color: theme.onAccent } : undefined}>
@@ -322,6 +335,42 @@ function Bubble({ message }: { message: ChatMessage }) {
       )}
     </View>
   );
+  if (mine) return bubble;
+  return (
+    <View style={styles.coachRow}>
+      <CoachAvatar size={30} />
+      {bubble}
+    </View>
+  );
+}
+
+const MOOD_TEXT: Record<CoachMood, string> = {
+  idle: 'Here with you',
+  thinking: 'Thinking…',
+  listening: 'Listening…',
+};
+
+/** The coach's presence above the chat: its face, and what it's doing right now. */
+function Presence({ mood }: { mood: CoachMood }) {
+  return (
+    <Row style={styles.presence}>
+      <CoachAvatar size={48} mood={mood} />
+      <View>
+        <ThemedText type="smallBold">Your coach</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {MOOD_TEXT[mood]}
+        </ThemedText>
+      </View>
+    </Row>
+  );
+}
+
+function IntroFace() {
+  return (
+    <View style={styles.introFace}>
+      <CoachAvatar size={96} />
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -330,11 +379,16 @@ const styles = StyleSheet.create({
   messages: { gap: Spacing.two, paddingVertical: Spacing.two },
   bubble: {
     maxWidth: '88%',
-    borderRadius: Spacing.three,
+    borderRadius: Spacing.four - Spacing.one,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     padding: Spacing.three,
     gap: Spacing.two,
   },
-  thinking: { paddingVertical: Spacing.two },
+  thinking: { paddingVertical: Spacing.two, alignItems: 'center' },
+  coachRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two, alignSelf: 'flex-start', maxWidth: '92%' },
+  presence: { alignItems: 'center', gap: Spacing.three, paddingBottom: Spacing.two, flexWrap: 'nowrap' },
+  introFace: { alignItems: 'center', paddingVertical: Spacing.two },
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',
@@ -343,7 +397,9 @@ const styles = StyleSheet.create({
   },
   input: {
     flex: 1,
-    borderRadius: Spacing.three,
+    borderRadius: Spacing.four - Spacing.one,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     padding: Spacing.three,
     fontSize: 16,
     maxHeight: 140,

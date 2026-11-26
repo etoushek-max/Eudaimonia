@@ -24,8 +24,16 @@ const previous = { ...map, scores: { ...scores, Body: 7 }, takenAt: '2026-10-25T
 const summary = lifeMapSummary(map, previous);
 assert.match(summary, /- Body: 1\/10 \(was 7\) ← wants change here/);
 assert.match(summary, /- Money: \d+\/10 ← wants change here \[no full coaching yet\]/);
-assert.match(summary, /Why they downloaded the app: New baby/);
 assert.match(summary, /Previous map taken 2026-10-25/);
+
+// First map: why they downloaded the app. Retakes: what keeps them coming back, next to their last answer.
+assert.match(lifeMapSummary(map), /Why they downloaded the app: New baby/);
+const first = { ...previous, whyNow: 'New baby, no time for anything.' };
+const retake = { ...map, whyNow: 'I sleep better and want to keep it going.' };
+const retakeSummary = lifeMapSummary(retake, first);
+assert.match(retakeSummary, /What keeps them coming back to this work: I sleep better/);
+assert.match(retakeSummary, /Their answer last time: New baby/);
+assert.doesNotMatch(retakeSummary, /Why they downloaded the app/);
 
 // Playbooks: focus areas with full coaching, else all launch playbooks.
 assert.deepEqual(playbooksFor(map), ['body']);

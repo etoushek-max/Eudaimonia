@@ -3,7 +3,7 @@
 import { useSyncExternalStore } from 'react';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { Spacing } from '@/constants/theme';
+import { Colors, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { ThemedText } from './themed-text';
@@ -72,12 +72,19 @@ export function DialogHost() {
 const styles = StyleSheet.create({
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    backgroundColor: 'rgba(59, 42, 37, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
   },
-  box: { width: '100%', maxWidth: 420, borderRadius: Spacing.three, padding: Spacing.four, gap: Spacing.three },
+  box: {
+    width: '100%',
+    maxWidth: 420,
+    borderRadius: Spacing.four,
+    padding: Spacing.four,
+    gap: Spacing.three,
+    boxShadow: Shadows.raised,
+  },
   buttons: { flexDirection: 'row', justifyContent: 'flex-end', gap: Spacing.two },
-  button: { paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: Spacing.five },
+  button: { borderWidth: 1, borderColor: Colors.light.border, paddingVertical: Spacing.two, paddingHorizontal: Spacing.three, borderRadius: Spacing.five },
 });

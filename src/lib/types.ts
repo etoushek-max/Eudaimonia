@@ -1,5 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 
+import type { AreaDetail } from './area-detail';
+import type { Consent } from './consent';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
 import type { PlanItem } from './week';
@@ -40,10 +42,14 @@ export interface AppData {
   checkins: Record<string, ChatMessage[]>;
   /** Every life map taken, oldest first; the last one is current. */
   lifeMaps: LifeMap[];
+  /** "Zoom in" breakdowns of life-map areas into parts, oldest first. */
+  areaDetails: AreaDetail[];
   /** One-off plan items for the week (from the coach's weekly plan or added by hand). */
   plan: PlanItem[];
   /** "Make it yours": who they love, dislike and learn from, plus preferred tone. */
   influences: Influences | null;
+  /** Agreement to the terms on the welcome screen; null until they agree. */
+  consent: Consent | null;
 }
 
 export const EMPTY_DATA: AppData = {
@@ -54,6 +60,8 @@ export const EMPTY_DATA: AppData = {
   coachThread: [],
   checkins: {},
   lifeMaps: [],
+  areaDetails: [],
   plan: [],
   influences: null,
+  consent: null,
 };

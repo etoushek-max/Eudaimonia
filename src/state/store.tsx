@@ -1,6 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 
+import { parseAreaDetail, type AreaDetail } from '@/lib/area-detail';
+import { newConsent, parseConsent } from '@/lib/consent';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
@@ -20,11 +22,14 @@ interface Store {
   setCoachThread: (messages: ChatMessage[]) => void;
   setCheckin: (day: string, messages: ChatMessage[]) => void;
   addLifeMap: (map: LifeMap) => void;
+  addAreaDetail: (detail: AreaDetail) => void;
   setInfluences: (influences: Influences) => void;
   setWeekPlan: (items: Omit<PlanItem, 'id' | 'done'>[]) => void;
   addPlanItem: (item: Omit<PlanItem, 'id' | 'done'>) => void;
   togglePlanItem: (id: string) => void;
   removePlanItem: (id: string) => void;
+  /** Records that they agreed to the current terms on the welcome screen. */
+  agreeToTerms: () => void;
   resetAll: () => void;
 }
 
@@ -40,7 +45,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
-        if (raw) setData({ ...EMPTY_DATA, ...(JSON.parse(raw) as Partial<AppData>) });
+        if (!raw) return;
+        const saved = JSON.parse(raw) as Partial<AppData>;
+        setData({
+          ...EMPTY_DATA,
+          ...saved,
+          consent: parseConsent(saved.consent),
+          areaDetails: Array.isArray(saved.areaDetails)
+            ? saved.areaDetails.flatMap((d) => parseAreaDetail(d) ?? [])
+            : [],
+        });
       })
       .catch((e) => console.warn('Could not load saved data', e))
       .finally(() => {
@@ -102,6 +116,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const setInfluences = useCallback((influences: Influences) => setData((d) => ({ ...d, influences })), []);
   const addLifeMap = useCallback((map: LifeMap) => setData((d) => ({ ...d, lifeMaps: [...d.lifeMaps, map] })), []);
+  const addAreaDetail = useCallback(
+    (detail: AreaDetail) => setData((d) => ({ ...d, areaDetails: [...d.areaDetails, detail] })),
+    [],
+  );
   // A new plan from the coach replaces unfinished items in the days it covers; done items stay.
   const setWeekPlan = useCallback(
     (items: Omit<PlanItem, 'id' | 'done'>[]) =>
@@ -137,6 +155,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (id: string) => setData((d) => ({ ...d, plan: d.plan.filter((p) => p.id !== id) })),
     [],
   );
+  const agreeToTerms = useCallback(() => setData((d) => ({ ...d, consent: newConsent() })), []);
   const resetAll = useCallback(() => setData(EMPTY_DATA), []);
 
   const value = useMemo(
@@ -150,11 +169,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCoachThread,
       setCheckin,
       addLifeMap,
+      addAreaDetail,
       setInfluences,
       setWeekPlan,
       addPlanItem,
       togglePlanItem,
       removePlanItem,
+      agreeToTerms,
       resetAll,
     }),
     [
@@ -167,11 +188,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCoachThread,
       setCheckin,
       addLifeMap,
+      addAreaDetail,
       setInfluences,
       setWeekPlan,
       addPlanItem,
       togglePlanItem,
       removePlanItem,
+      agreeToTerms,
       resetAll,
     ],
   );

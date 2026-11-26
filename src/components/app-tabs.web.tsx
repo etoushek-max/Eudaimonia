@@ -1,19 +1,24 @@
 import { Tabs, TabList, TabTrigger, TabSlot, TabTriggerSlotProps, TabListProps } from 'expo-router/ui';
 import { Pressable, View, StyleSheet } from 'react-native';
 
-import { MaxContentWidth, Spacing } from '@/constants/theme';
+import { Colors, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
+import { HOME } from '@/lib/routes';
+import { isSetupComplete } from '@/lib/setup';
+import { useStore } from '@/state/store';
 
+import { SettingsButton } from './settings-button';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
+  const setupDone = isSetupComplete(useStore().data);
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
-          <TabTrigger name="index" href="/" asChild>
-            <TabButton>Today</TabButton>
+          <TabTrigger name="index" href={HOME} asChild>
+            <TabButton>{setupDone ? 'Today' : 'Setup'}</TabButton>
           </TabTrigger>
           <TabTrigger name="week" href="/week" asChild>
             <TabButton>Week</TabButton>
@@ -37,7 +42,7 @@ export function TabButton({ children, isFocused, ...props }: TabTriggerSlotProps
   return (
     <Pressable {...props} style={({ pressed }) => pressed && styles.pressed}>
       <ThemedView type={isFocused ? 'backgroundSelected' : 'backgroundElement'} style={styles.tabButtonView}>
-        <ThemedText type="small" themeColor={isFocused ? 'text' : 'textSecondary'}>
+        <ThemedText type={isFocused ? 'smallBold' : 'small'} themeColor={isFocused ? 'accent' : 'textSecondary'}>
           {children}
         </ThemedText>
       </ThemedView>
@@ -49,10 +54,13 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" style={styles.brandText}>
-          Eudaimonia
+        <ThemedText type="smallBold" themeColor="accent" style={styles.brandText}>
+          ☀ Eudaimonia
         </ThemedText>
         {props.children}
+        <View style={styles.gearWrap}>
+          <SettingsButton size={34} />
+        </View>
       </ThemedView>
     </View>
   );
@@ -78,9 +86,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: Spacing.one,
     maxWidth: MaxContentWidth,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
+    boxShadow: Shadows.card,
   },
-  brandText: { marginRight: 'auto' },
+  brandText: { marginRight: 'auto', fontSize: 16 },
   pressed: { opacity: 0.7 },
+  gearWrap: { marginLeft: Spacing.two },
   tabButtonView: {
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.two + Spacing.one,

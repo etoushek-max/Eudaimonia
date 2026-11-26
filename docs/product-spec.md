@@ -22,7 +22,7 @@ Life areas (long-term roadmap):
 
 | Area | Notes |
 |---|---|
-| Body | Fitness, nutrition, sleep, weight |
+| Body | Sleep, eating, movement, strength, energy, body image, health & pain (weight-neutral) |
 | Time & attention | Screen time, gaming, work hours |
 | Mental health | Mood, stress — coaching only, never therapy |
 | Relationships | Friends, family, partner, community |
@@ -74,6 +74,8 @@ Principle: anyone who spends time on the interview must get a lot back immediate
 Feedback from the first prototype test (David, 2026-11-25): onboarding felt like any free AI chat. People won't pay for what ChatGPT, Gemini or Claude give them for free. What makes Eudaimonia different, and must be visible from the first minute:
 
 - **Less typing, more doing.** Visual and tap-based steps (life map, pickers, quick replies) wherever a structured answer works; typing only where their own words matter.
+  - **Quick replies (2026-11-26):** when the coach asks a short question with a few real answers ("which area first?"), the options appear as buttons under its message: tap one, or tap them in order to **rank** when order matters ("1. Time, 2. Money, 3. Learning"). The text box and voice stay available. Never for open questions about feelings, reasons or stories.
+  - **Lead when they're overwhelmed (2026-11-26):** if they sound overwhelmed or stuck ("all three are a mess"), the coach doesn't ask them to choose. It acknowledges the feeling, suggests where to start and why (from their life map and what unlocks the rest), and checks: buttons **Yes, let's start there** / **I'd rather start with …**. When they do choose, it asks "which would make the biggest difference?", never "which worries you most?" (Motivational Interviewing "ask, offer, check"; autonomy from Self-Determination Theory.)
 - **They leave with things, not just advice.** After the first session: life map, written vision, vision picture, and habits already in their calendar.
 - **It remembers and comes back.** The coach holds the vision and history, checks in, notices patterns, and re-measures the life map so change is visible over time.
 - **Visible expertise.** Every area coach works from named, leading frameworks and says so in plain words ("this is a Gottman technique"), so users can see the method behind the advice.
@@ -84,15 +86,28 @@ The visual first step of onboarding, based on the coaching "Wheel of Life" and t
 
 1. **Rate every area 1–10** for how satisfied they are now. A wheel fills in as they tap, so they see their life at a glance.
 2. **Pick up to 3 areas** where they most want change.
-3. **"What made you download Eudaimonia today?"** — the real reason they're here, in their words.
+3. **"What made you download Eudaimonia today?"** — the real reason they're here, in their words. On a retake this becomes **"What keeps you coming back to this work?"**, shown with their previous answer, so the coach can see how their reason is shifting.
 
 The coach receives the map and opens the first session from it (reflecting one pattern, then going deep on their chosen areas) instead of asking generic questions. Areas we don't coach yet are still known, so the coach can keep them in view or point to other help.
+
+**Zoom in (area breakdowns, 2026-11-26):** an area's single score hides its parts. Body at 6 might be sleep 1, eating 10, movement 4, energy 1. So each coached area can be broken down, *just in time* rather than during setup:
+
+- **When:** after setup, Today offers "Zoom in on <area> · 1 minute" for each focus area, one per day, before the coach builds habits there. On a life map retake it is offered again for focus areas and for any area whose score moved 2 or more. Any area can be zoomed in from Settings at any time; nothing outside the focus areas is required.
+- **How:** tap 1–10 for each part (suggested parts per area, skip any that don't apply), **add their own parts** (up to 3, e.g. "drinking" under Body), pick the one that matters most right now, and an optional one-line why.
+- **Keep the gut score.** The area's overall rating is not replaced by an average of the parts; the gap between them is itself an insight the coach can name.
+- **Coach use:** aim at the lowest part that matters most, and notice links (sleep 1 and energy 1 → start with sleep). Scores give month-to-month comparisons; the conversation gives the why.
+- **Every part has a one-line hint** so people rate the same thing (e.g. Eating: "how well you nourish yourself: regular meals, variety, and how you feel about food").
+- **Body is weight-neutral (2026-11-26):** Sleep, Eating, Movement, Strength, Energy, Body image, Health & pain. No "diet" or "physique": we rate how the body feels and what it can do, never how it looks. Body image is about how they feel about and treat their body. Health & pain: the coach asks whether they've seen someone (doctor, physio, chiropractor) and what they advised, then helps them follow it (e.g. turning prescribed back exercises into a tiny daily habit), instead of just saying "see a doctor".
+- **Stored per area with a date**, separate from the life map, so each area's parts are tracked over time.
+- **Launch areas:** Body, Relationships, Time & attention (the coached areas). Other areas get parts as they get playbooks.
 
 **Re-measure:** the user can retake the life map any time (prompted roughly monthly). The wheel shows the previous map as an outline, and the coach reflects on what changed. This is a progress measure beyond streaks, alongside the periodic well-being check.
 
 ## Make it yours (influences)
 
-David's idea (2026-11-25): people already learn from someone, so the coach should speak their language. Straight after the life map, onboarding shows swipe cards of well-known thinkers, authors, teachers and courses (e.g. *Atomic Habits*, Mel Robbins, Brené Brown, the Stoics, Jesus, the Buddha, GTD, Landmark). Swipe right = love, left = not for me, up = don't know them. Then "Anyone else who's shaped you?" (free text or voice) and a coaching tone (gentle / balanced / straight-talking), suggested from the swipes. Editable any time from the Vision tab.
+David's idea (2026-11-25): people already learn from someone, so the coach should speak their language. Straight after the life map, onboarding shows swipe cards of well-known thinkers, authors, teachers and courses (e.g. *Atomic Habits*, Mel Robbins, Brené Brown, the Stoics, Jesus, the Buddha, GTD, Landmark). Swipe right = love, left = not for me, up = don't know them. Then "Anyone else who's shaped you?" and a coaching tone (gentle / balanced / straight-talking), suggested from the swipes. Editable any time from Settings.
+
+**Adding their own (2026-11-26):** type or say any name. Our cards are suggested as they type (one tap = love). Anything else is identified by the light AI model (person, book, podcast, course, tradition), with a one-line description and a lens for the coach, and **shown back for them to confirm** ("Is this who you mean?"; two options if ambiguous). Not recognised → kept in their words and the coach asks about it. People from their own life ("my grandad") are never sent for identification. Figures known for contempt for groups, hate, violence or scams are not blocked but flagged, so the coach engages with what draws them without endorsing the views. Up to 10. Later, with a backend, entries many people add can be reviewed and promoted into cards.
 
 How the coach uses it:
 
@@ -115,7 +130,7 @@ Each area coach is a **playbook**: a file with the leading frameworks for that a
 
 | Area | Leading frameworks | Limits | Status |
 |---|---|---|---|
-| Body | Physical activity guidelines (WHO/ACSM), progressive overload; Precision Nutrition coaching method; CBT-I sleep principles | No calorie targets or weight-loss regimes; medical and disordered-eating referral | Launch |
+| Body | Physical activity guidelines (WHO/ACSM), progressive overload; Precision Nutrition coaching method; CBT-I sleep principles; body appreciation & functionality (Tylka, Alleva); adherence support for professional advice | No calorie targets or weight-loss regimes; never rate or target appearance; pain and conditions: ask what a professional advised and help them follow it, urgent warning signs → care now; disordered-eating referral | Launch |
 | Time & attention | Cal Newport (*Deep Work*, *Digital Minimalism*); Oliver Burkeman (*Four Thousand Weeks*); Nir Eyal (*Indistractable*) | No moralising; addiction signs → professional help | Launch |
 | Relationships | Gottman Institute research (bids, 5:1 ratio, rituals of connection); attachment theory; Nonviolent Communication (Rosenberg) | Habits, not counselling; abuse → crisis protocol | Launch |
 | Mental health | Positive psychology (Seligman, PERMA); behavioural activation; ACT (Hayes) | Coaching for well-being, never therapy or diagnosis | Roadmap |

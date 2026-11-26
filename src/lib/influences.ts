@@ -223,9 +223,36 @@ export const INFLUENCES: readonly Influence[] = [
   },
 ];
 
+/** What an influence they added themselves is. "personal" = someone from their own life (never looked up). */
+export type OwnKind = 'person' | 'book' | 'podcast' | 'course' | 'tradition' | 'personal' | 'other';
+export const OWN_KINDS: readonly OwnKind[] = ['person', 'book', 'podcast', 'course', 'tradition', 'personal', 'other'];
+
+/** An influence they added themselves; counts as a "love". */
+export interface OwnInfluence {
+  id: string;
+  /** Identified name (e.g. "Andrew Huberman"), or their own words if not identified. */
+  name: string;
+  /** Exactly what they typed. */
+  typed: string;
+  kind: OwnKind;
+  /** One factual line, from the AI identification; empty if not identified. */
+  description: string;
+  /** Coach-facing summary of the core ideas, like a card's lens; empty if not identified. */
+  lens: string;
+  /** Known for harmful views: the coach engages with what draws them without endorsing those views. */
+  caution: boolean;
+  /** True once they confirmed the identification (or for people from their own life). */
+  verified: boolean;
+}
+
+/** One possible identification from the AI, before they confirm it. */
+export type Candidate = Pick<OwnInfluence, 'name' | 'kind' | 'description' | 'lens' | 'caution'>;
+
 export interface Influences {
   ratings: Record<string, Rating>;
-  /** Anyone else who shaped them, in their words. */
+  /** Influences they added themselves (searched or typed, then confirmed). */
+  own: OwnInfluence[];
+  /** Older free-text "anyone else who's shaped you", kept for data saved before `own` existed. */
   others: string;
   tone: Tone;
   takenAt: string;
@@ -235,6 +262,49 @@ const BY_ID = new Map(INFLUENCES.map((i) => [i.id, i]));
 const RATINGS: readonly Rating[] = ['love', 'no', 'unknown'];
 const TONES: readonly Tone[] = ['gentle', 'balanced', 'direct'];
 const MAX_OTHERS = 500;
+export const MAX_OWN = 10;
+export const MAX_OWN_NAME = 80;
+const MAX_DESCRIPTION = 160;
+const MAX_LENS = 400;
+
+const str = (v: unknown, max: number) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+
+/** Validate an AI identification before it's shown or stored. */
+export function parseCandidate(input: unknown): Candidate | null {
+  if (typeof input !== 'object' || input === null) return null;
+  const c = input as Record<string, unknown>;
+  if (typeof c.name !== 'string' || !c.name.trim() || c.name.trim().length > MAX_OWN_NAME) return null;
+  if (!OWN_KINDS.includes(c.kind as OwnKind)) return null;
+  if (c.caution !== undefined && typeof c.caution !== 'boolean') return null;
+  return {
+    name: c.name.trim(),
+    kind: c.kind as OwnKind,
+    description: str(c.description, MAX_DESCRIPTION),
+    lens: str(c.lens, MAX_LENS),
+    caution: c.caution === true,
+  };
+}
+
+function parseOwn(input: unknown): OwnInfluence | null {
+  const c = parseCandidate(input);
+  if (!c) return null;
+  const o = input as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id || o.id.length > 40) return null;
+  if (typeof o.verified !== 'boolean') return null;
+  return { id: o.id, ...c, typed: str(o.typed, MAX_OWN_NAME) || c.name, verified: o.verified };
+}
+
+/** Someone from their own life ("my grandad"): kept as written, never sent for identification. */
+export function isPersonal(text: string): boolean {
+  return /^my\s/i.test(text.trim());
+}
+
+/** Typeahead over our own cards (name or idea), for 2+ characters. */
+export function searchCards(query: string): Influence[] {
+  const q = query.trim().toLowerCase();
+  if (q.length < 2) return [];
+  return INFLUENCES.filter((i) => i.name.toLowerCase().includes(q) || i.idea.toLowerCase().includes(q)).slice(0, 4);
+}
 
 /** Validate influences from untrusted input; null if invalid. */
 export function parseInfluences(input: unknown): Influences | null {
@@ -247,8 +317,16 @@ export function parseInfluences(input: unknown): Influences | null {
     ratings[id] = r as Rating;
   }
   if (!TONES.includes(m.tone as Tone)) return null;
+  let own: OwnInfluence[] = [];
+  if (m.own !== undefined) {
+    if (!Array.isArray(m.own) || m.own.length > MAX_OWN) return null;
+    const parsed = m.own.map(parseOwn);
+    if (parsed.some((o) => !o)) return null;
+    own = parsed as OwnInfluence[];
+  }
   return {
     ratings,
+    own,
     others: typeof m.others === 'string' ? m.others.slice(0, MAX_OTHERS) : '',
     tone: m.tone as Tone,
     takenAt: typeof m.takenAt === 'string' ? m.takenAt.slice(0, 40) : '',
@@ -291,16 +369,30 @@ export function styleSummary(ratings: Record<string, Rating>): string {
 export function influencesSummary(inf: Influences): string {
   const love = named(inf.ratings, 'love');
   const no = named(inf.ratings, 'no');
+  const own = inf.own ?? [];
+  const ownLine = (o: OwnInfluence) => {
+    const caution = o.caution
+      ? " [caution: known for harmful views — engage with what draws them (e.g. discipline, strength); don't endorse those views]"
+      : '';
+    if (o.kind === 'personal') return `${o.name} (someone from their own life — ask what they taught them)${caution}`;
+    if (!o.verified || !o.description) return `${o.name} (their words; not identified — ask about it if it comes up)${caution}`;
+    return `${o.name} (${o.description})${caution}`;
+  };
   const lines = [
     `Influences (from the app's "Make it yours" cards):`,
     `- Loves: ${love.map((i) => i.name).join(', ') || '(none)'}`,
     `- Not for them: ${no.map((i) => i.name).join(', ') || '(none)'}`,
-    `- Also shaped by (their words): ${inf.others.trim() || '(nothing added)'}`,
+    ...(own.length ? [`- Also loves (added themselves):`, ...own.map((o) => `  - ${ownLine(o)}`)] : []),
+    ...(inf.others.trim() ? [`- Also shaped by (their words): ${inf.others.trim()}`] : []),
+    ...(!own.length && !inf.others.trim() ? ['- Also shaped by: (nothing added)'] : []),
     `- Preferred coaching tone: ${inf.tone}`,
   ];
-  if (love.length) {
-    lines.push('', 'Lenses for their favourites (frame ideas in these terms when it fits):');
-    love.forEach((i) => lines.push(`- ${i.name}: ${i.lens}`));
+  const lensed = [
+    ...love.map((i) => `- ${i.name}: ${i.lens}`),
+    ...own.filter((o) => o.verified && o.lens).map((o) => `- ${o.name}: ${o.lens}`),
+  ];
+  if (lensed.length) {
+    lines.push('', 'Lenses for their favourites (frame ideas in these terms when it fits):', ...lensed);
   }
   return lines.join('\n');
 }

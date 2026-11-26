@@ -2,13 +2,17 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, TextInput, View } from 'react-native';
 
+import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
+import { TodayObjectives } from '@/components/today-objectives';
+import { ZoomInPrompt } from '@/components/zoom-in';
 import { Button, Card, confirm, notify, Pill, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey, prettyDate } from '@/lib/dates';
 import { habitStats } from '@/lib/progress';
+import { isSetupComplete } from '@/lib/setup';
 import { AREAS, type Area, type Habit } from '@/lib/types';
 import { DAY_SHORT, daysLabel, isScheduled, WEEK_ORDER } from '@/lib/week';
 import { useStore } from '@/state/store';
@@ -19,6 +23,8 @@ export default function TodayScreen() {
   const today = dateKey();
 
   if (!loaded) return <Screen>{null}</Screen>;
+  // Until the first session is done, this tab is "Setup".
+  if (!isSetupComplete(data)) return <SetupScreen />;
 
   const openCheckin = () => router.navigate({ pathname: '/coach', params: { tab: 'checkin' } });
 
@@ -32,22 +38,25 @@ export default function TodayScreen() {
 
   return (
     <Screen>
-      <View>
-        <ThemedText type="small" themeColor="textSecondary">
-          {prettyDate()}
-        </ThemedText>
-        <ThemedText type="subtitle">Today</ThemedText>
-      </View>
-
-      {!data.profile && (
-        <Card>
-          <ThemedText type="smallBold">Start here</ThemedText>
-          <ThemedText>
-            Map your whole life in two minutes, then a 10-minute session with your coach on what matters most. You’ll
-            get your life map, your vision, one insight, and your first tiny habits.
+      <Row style={styles.between}>
+        <View style={styles.flex}>
+          <ThemedText type="small" themeColor="textSecondary">
+            {prettyDate()}
           </ThemedText>
-          <Button label="Start my first session" onPress={() => router.navigate('/coach')} />
-        </Card>
+          <ThemedText type="subtitle" accessibilityRole="header">
+            Today
+          </ThemedText>
+        </View>
+      </Row>
+
+      <ZoomInPrompt />
+
+      <TodayObjectives />
+
+      {data.habits.some((h) => isScheduled(h, today)) && (
+        <ThemedText type="smallBold" themeColor="textSecondary">
+          Today’s habits
+        </ThemedText>
       )}
 
       {data.habits

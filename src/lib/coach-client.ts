@@ -1,3 +1,4 @@
+import type { AreaDetail } from './area-detail';
 import { prettyDate } from './dates';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
@@ -23,6 +24,8 @@ export async function askCoach(args: {
   lifeMap: LifeMap | null;
   previousLifeMap: LifeMap | null;
   influences: Influences | null;
+  /** Latest and previous breakdown per area (see recentDetails). */
+  areaDetails: AreaDetail[];
 }): Promise<CoachReply> {
   const res = await fetch('/api/coach', {
     method: 'POST',

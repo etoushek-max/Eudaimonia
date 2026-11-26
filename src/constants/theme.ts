@@ -1,36 +1,54 @@
 /**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
+ * The app's look: bright and warm, like a sunlit therapist's office — cream walls, soft
+ * peach cushions, terracotta and sunshine accents, warm brown text instead of black.
+ * There is one light palette on purpose; the app does not follow the phone's dark mode.
+ * Text colours meet WCAG AA (4.5:1) on `background` and `backgroundSelected`.
  */
 
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
-export const Colors = {
-  light: {
-    text: '#1B1D1C',
-    background: '#FAF8F4',
-    backgroundElement: '#F0EDE6',
-    backgroundSelected: '#E3DFD5',
-    textSecondary: '#5F625F',
-    accent: '#2F6F4F',
-    onAccent: '#FFFFFF',
-    danger: '#B4442F',
-    sketch: '#D9D6CF',
-  },
-  dark: {
-    text: '#F2F1EE',
-    background: '#121413',
-    backgroundElement: '#1E2120',
-    backgroundSelected: '#2A2E2C',
-    textSecondary: '#A9ADA9',
-    accent: '#6FBF8F',
-    onAccent: '#0D1A13',
-    danger: '#E07A65',
-    sketch: '#3A3D3B',
-  },
+const Warm = {
+  /** Warm cocoa brown — softer than black. */
+  text: '#3B2A25',
+  /** Cream, like a sunlit wall. */
+  background: '#FFF8F0',
+  /** Cards and inputs. */
+  backgroundElement: '#FFFFFF',
+  /** Soft peach for selected and secondary surfaces. */
+  backgroundSelected: '#FDE8D7',
+  textSecondary: '#76605A',
+  /** Terracotta: buttons, links, highlights. */
+  accent: '#C4522F',
+  /** Deeper terracotta for a selected control under the pointer. */
+  accentHover: '#A8432A',
+  /** Deeper peach for an unselected control under the pointer. */
+  selectedHover: '#FAD4B8',
+  onAccent: '#FFFFFF',
+  /** Pale apricot tint for gentle highlights. */
+  accentSoft: '#FFE9DC',
+  /** Sunshine yellow for celebration touches. */
+  sun: '#F6B93B',
+  /** Sage green for things done. */
+  sage: '#6E9F7F',
+  danger: '#B23A48',
+  sketch: '#F1E0D2',
+  /** Hairline border around cards. */
+  border: '#F3E1D3',
 } as const;
+
+export const Colors = { light: Warm } as const;
+
+/** Soft, warm-tinted shadows (cross-platform `boxShadow`). */
+export const Shadows = {
+  card: '0px 6px 20px rgba(196, 120, 90, 0.10)',
+  button: '0px 4px 12px rgba(196, 82, 47, 0.25)',
+  raised: '0px 12px 32px rgba(120, 70, 50, 0.18)',
+} as const;
+
+/** Rounded font family loaded in `src/app/_layout.tsx`; use with `fontWeight`. */
+export const BodyFont = 'Nunito';
 
 /** Full-colour tone for each life area's vision panel. */
 export const AreaColors: Record<string, string> = {
@@ -40,7 +58,7 @@ export const AreaColors: Record<string, string> = {
   Other: '#8A6FD6',
 };
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors.light;
 
 export const Fonts = Platform.select({
   ios: {

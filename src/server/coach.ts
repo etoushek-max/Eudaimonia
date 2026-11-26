@@ -3,6 +3,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import fs from 'node:fs';
 import path from 'node:path';
 
+import { areaDetailSummary, type AreaDetail } from '@/lib/area-detail';
 import { influencesSummary, type Influences } from '@/lib/influences';
 import { lifeMapSummary, playbooksFor, type LifeMap } from '@/lib/life-map';
 
@@ -25,6 +26,7 @@ export interface CoachRequest {
   lifeMap: LifeMap | null;
   previousLifeMap: LifeMap | null;
   influences: Influences | null;
+  areaDetails: AreaDetail[];
 }
 
 export interface CoachResult {
@@ -40,10 +42,19 @@ const APP_CONTEXT = `You are running inside the Eudaimonia prototype app (not a 
   | Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan |
   Area is one of: Body, Time & attention, Relationships, Other. Time is 24-hour HH:MM (best guess from what they said; leave blank if unknown). If a habit isn't daily, put its days before the time, e.g. "Mon/Wed/Fri 07:00" or "Weekdays 18:30".
 - The app has a Week tab. When you agree a plan for the coming week, output it in a fenced code block whose first line is "# Week plan", one line per one-off action: "- Mon 18:00 | Relationships | Call Mum" (day, optional 24-hour time, area, action). Habits are already on the calendar by their days, so don't repeat them; list only one-off actions (prep, bookings, calls, events) and anything they want to fit around. Keep it to what they agreed — usually 2–8 lines. Tell them it's saved in their Week tab.
+- Quick replies: when you ask a short question with a few real answers (2–5, like "which area first?"), end your message with a fenced code block whose first line is "# Choices" (pick one) or "# Rank" (when their order matters), then one "- option" line each, each under 6 words. The app shows these as buttons; they can still type instead. Never use it for open questions (feelings, reasons, stories, their own words), at most one block per message, always last. Don't mention the buttons or the block.
+  - When you lead an overwhelmed user (see "Lead when they're overwhelmed"), that message has exactly three parts: one line acknowledging the feeling; your suggestion with a one-sentence reason ("I'd suggest we start with Time & attention: it scored lowest, and more time and focus makes money and learning easier."); and the check "Shall we start there?" as its only question. Don't ask anything else in that message and don't start the deeper questions until they agree. End it with a "# Choices" block: "- Yes, let's start there", then "- I'd rather start with <other area>" for each other option.
+  - The buttons must answer the question you actually asked. If your last question is open, add no block.
+  - When they choose for themselves, ask which would make the biggest difference, not which they want to tackle first.
 - In "## Vision picture", use one line per area: "- <Area>: <scene>".
 - The app gives you today's habit log below. It is the source of truth: don't ask about habits already logged — respond to them.
 - The user may answer by voice dictation; ignore obvious transcription errors.
-- The user starts in the app's visual life map: they rate every life area 1–10, pick up to 3 focus areas, and say why they downloaded the app. You get the map below. Never ask them to rate areas again or list the areas back to them; use it.
+- The user starts in the app's visual life map: they rate every life area 1–10, pick up to 3 focus areas, and say why they downloaded the app (on a retake: what keeps them coming back, next to their earlier answer — notice if their reason has shifted). You get the map below. Never ask them to rate areas again or list the areas back to them; use it.
+- After setup the app offers a "zoom in" on each focus area: they rate its parts 1–10 (e.g. Body → Sleep, Eating, Movement, Strength, Energy, Body image, Health & pain), may add parts of their own, and pick the part that matters most. You get these as area breakdowns below. Use them:
+  - Never ask them to rate the parts again; use the numbers.
+  - Their overall area score is their gut rating. If it differs from the parts (e.g. Body 6 but sleep and energy at 1), name the gap briefly — it is useful, not an error.
+  - Aim first at the part that matters most to them, usually also a low one, and notice links between parts (poor sleep often drives low energy, so start with sleep).
+  - Parts marked "their own" are in their words; take them seriously.
 - The user also rates thinkers, authors, teachers and courses in the app ("Make it yours"), and picks a coaching tone; you get these below. Use them:
   - Speak their language: when it fits, frame advice through ideas from people they love, credited briefly ("Mel Robbins' 5-second rule fits here"). Put ideas in your own words; no long quotes. Never claim to be, speak as, or be endorsed by any of these people.
   - Influences change how you frame things, not what you recommend: your method, the playbooks and all safety rules still decide the advice.
@@ -91,6 +102,7 @@ function contextBlock(req: CoachRequest): string {
     MODE_NOTES[req.mode],
     req.lifeMap ? lifeMapSummary(req.lifeMap, req.previousLifeMap) : 'Life map: (not taken yet)',
     req.influences ? influencesSummary(req.influences) : 'Influences: (not set yet)',
+    areaDetailSummary(req.areaDetails, req.lifeMap) || 'Area breakdowns: (none yet)',
     `Today: ${req.today}`,
     `Today's habit log:\n${req.habitLog || '(nothing logged yet)'}`,
     `This week (Monday to Sunday):\n${req.weekPlan || '(nothing planned yet)'}`,

@@ -1,25 +1,54 @@
+import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { showDialog } from './dialog';
 import { ThemedText } from './themed-text';
 
-export function Screen({ children, scroll = true }: { children: React.ReactNode; scroll?: boolean }) {
+export function Screen({
+  children,
+  scroll = true,
+  underHeader = false,
+}: {
+  children: React.ReactNode;
+  scroll?: boolean;
+  /** True for screens shown below a navigation header (e.g. Settings): no room needed for the web tab bar. */
+  underHeader?: boolean;
+}) {
   const theme = useTheme();
-  const inner = <View style={styles.inner}>{children}</View>;
+  const inner = <View style={[styles.inner, underHeader && styles.innerUnderHeader]}>{children}</View>;
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: theme.background }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView
+      style={[styles.screen, { backgroundColor: theme.background }]}
+      edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
+      <WarmGlow />
       {scroll ? <ScrollView contentContainerStyle={styles.scroll}>{inner}</ScrollView> : inner}
     </SafeAreaView>
   );
 }
 
+/** Soft sunlight and peach washes behind the top of every screen. Decorative only. */
+function WarmGlow() {
+  const theme = useTheme();
+  return (
+    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <View style={[styles.glow, styles.glowSun, { backgroundColor: theme.sun }]} />
+      <View style={[styles.glow, styles.glowPeach, { backgroundColor: theme.accentSoft }]} />
+    </View>
+  );
+}
+
 export function Card({ style, ...props }: ViewProps) {
   const theme = useTheme();
-  return <View style={[styles.card, { backgroundColor: theme.backgroundElement }, style]} {...props} />;
+  return (
+    <View
+      style={[styles.card, { backgroundColor: theme.backgroundElement, borderColor: theme.border }, style]}
+      {...props}
+    />
+  );
 }
 
 export function Button({
@@ -46,7 +75,8 @@ export function Button({
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
-        { backgroundColor: bg, opacity: disabled ? 0.45 : pressed ? 0.8 : 1 },
+        kind !== 'secondary' && !disabled && { boxShadow: Shadows.button },
+        { backgroundColor: bg, opacity: disabled ? 0.45 : 1, transform: [{ scale: pressed ? 0.97 : 1 }] },
       ]}>
       <ThemedText type="smallBold" style={{ color: fg }}>
         {label}
@@ -57,12 +87,30 @@ export function Button({
 
 export function Pill({ label, selected, onPress }: { label: string; selected?: boolean; onPress: () => void }) {
   const theme = useTheme();
+  // Hover (web / pointer devices): deepen the colour and outline it, so it's clear what you're about to pick.
+  const [hovered, setHovered] = useState(false);
+  const bg = selected
+    ? hovered
+      ? theme.accentHover
+      : theme.accent
+    : hovered
+      ? theme.selectedHover
+      : theme.backgroundSelected;
   return (
     <Pressable
       onPress={onPress}
+      onHoverIn={() => setHovered(true)}
+      onHoverOut={() => setHovered(false)}
       accessibilityRole="button"
       accessibilityState={{ selected }}
-      style={[styles.pill, { backgroundColor: selected ? theme.accent : theme.backgroundSelected }]}>
+      style={({ pressed }) => [
+        styles.pill,
+        {
+          backgroundColor: bg,
+          borderColor: hovered && !selected ? theme.accent : 'transparent',
+          transform: [{ scale: pressed ? 0.96 : hovered ? 1.04 : 1 }],
+        },
+      ]}>
       <ThemedText type="small" style={{ color: selected ? theme.onAccent : theme.text }}>
         {label}
       </ThemedText>
@@ -103,15 +151,31 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'web' ? Spacing.six + Spacing.four : Spacing.three,
     gap: Spacing.three,
   },
-  card: { borderRadius: Spacing.three, padding: Spacing.three, gap: Spacing.two },
+  innerUnderHeader: { paddingTop: Spacing.three },
+  glow: { position: 'absolute', borderRadius: 999 },
+  glowSun: { width: 320, height: 320, top: -170, right: -110, opacity: 0.22 },
+  glowPeach: { width: 380, height: 380, top: -200, left: -160, opacity: 0.8 },
+  card: {
+    borderRadius: Spacing.four,
+    padding: Spacing.three + Spacing.one,
+    gap: Spacing.two,
+    borderWidth: 1,
+    boxShadow: Shadows.card,
+  },
   button: {
-    paddingVertical: Spacing.two + Spacing.one,
-    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three - Spacing.one,
+    paddingHorizontal: Spacing.four,
     borderRadius: Spacing.five,
     alignItems: 'center',
     justifyContent: 'center',
   },
   buttonSmall: { paddingVertical: Spacing.one + Spacing.half, paddingHorizontal: Spacing.two + Spacing.one },
-  pill: { paddingVertical: Spacing.one, paddingHorizontal: Spacing.two + Spacing.one, borderRadius: Spacing.five },
+  pill: {
+    paddingVertical: Spacing.one + Spacing.half,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Spacing.five,
+    borderWidth: 1.5,
+    cursor: 'pointer',
+  },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
 });

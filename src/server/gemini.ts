@@ -46,6 +46,16 @@ export async function transcribe(audioBase64: string, mimeType: string): Promise
   return (response.text ?? '').trim();
 }
 
+/** A short JSON-only answer from the light model (used to identify influences). */
+export async function identifyWithGemini(system: string, user: string): Promise<string> {
+  const response = await getClient().models.generateContent({
+    model: ROUTINE_MODEL,
+    contents: [{ role: 'user', parts: [{ text: user }] }],
+    config: { systemInstruction: system, responseMimeType: 'application/json', maxOutputTokens: 1000 },
+  });
+  return response.text ?? '';
+}
+
 export async function runGemini(opts: {
   deep: boolean;
   system: string;

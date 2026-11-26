@@ -39,7 +39,7 @@ export default function ProgressScreen() {
         </ThemedText>
         {activeAreas.length === 0 && (
           <Card>
-            <ThemedText>Your vision picture appears here after your first session with the coach.</ThemedText>
+            <ThemedText>Your vision picture appears here after you meet your coach.</ThemedText>
           </Card>
         )}
         {activeAreas.map((area) => (

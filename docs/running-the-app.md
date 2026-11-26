@@ -24,14 +24,17 @@ Restart the server after changing `.env`.
 |---|---|---|
 | Coach server route | `src/app/api/coach+api.ts` | Receives the conversation from the app, validates it, calls the AI. Holds the API key; the app never sees it. |
 | AI connection | `src/server/coach.ts`, `src/server/gemini.ts` | Builds the request: coach instructions (`src/coach/coach-instructions.md`) + app rules + today's context. With a Gemini key: `gemini-3.8-flash`, and `gemini-3.5-flash-lite` for check-ins (override with `GEMINI_MODEL` / `GEMINI_CHECKIN_MODEL`). With a Claude key: Claude Opus 5.5, and Claude Haiku 5.5 for check-ins. |
-| Today | `src/app/index.tsx` | Today's habits, done / not today, add a habit, add habits to calendar. |
-| Coach | `src/app/coach.tsx` | Chat with the coach, plus a short daily check-in thread. Tap 🎙 to answer by voice: the recording is transcribed (`src/app/api/transcribe+api.ts`, Gemini) into the text box to check before sending. |
-| Week | `src/app/week.tsx`, `src/lib/week.ts` | This week's plan: calendar strip + day-by-day list of habits (on their days) and one-off items. "Plan my week with my coach" fills it; items can be added by hand and sent to the phone calendar. |
-| Life map | `src/components/life-map.tsx`, `src/lib/life-map.ts` | First step of onboarding: rate all 11 life areas 1–10 (wheel fills in), pick up to 3 focus areas, say why now. Retake from the Vision tab; the old map shows as a dashed line. |
-| Make it yours | `src/components/influences-form.tsx`, `src/lib/influences.ts` | After the life map: swipe 20 cards (right = love, left = not for me, up = don't know), add anyone else, pick a coaching tone. Sent to the coach so it speaks the user's language. Edit from the Vision tab. |
+| Welcome | `src/components/welcome.tsx`, `src/lib/consent.ts` | First run: what's ahead (intention, objectives, accountability, daily progress), coach-not-therapist + crisis line, AI can make mistakes, privacy, and "Yes, I agree, and I'm ready to create". Shown again if `TERMS_VERSION` changes. Set `TERMS_URL` once the website's terms page is live; set `PROTOTYPE_AI_NOTICE` to false when the coach leaves Gemini's free tier. |
+| Setup → Today tab | `src/app/(tabs)/index.tsx`, `src/components/setup-screen.tsx`, `src/components/today-objectives.tsx`, `src/lib/setup.ts` | Until the first session saves a Vision Profile: **Setup** ("Creating the Life You Want", 3 steps: life map, make it yours, first session). Then **Today**: today's objectives from the week plan, today's habits (done / not today), add a habit, add habits to calendar, and the ⚙ gear to Settings. |
+| Zoom in | `src/app/zoom.tsx`, `src/components/area-detail-form.tsx`, `src/components/zoom-in.tsx`, `src/lib/area-detail.ts` | Breaks a coached area into parts rated 1–10 (Body → sleep, eating, movement, strength, energy, body image, health & pain; each part has a one-line hint), plus up to 3 parts of their own, and the one that matters most. Offered on Today for focus areas (one a day; again after a life map retake), and any time from Settings → Area breakdowns. Sent to the coach next to the overall score. |
+| Settings | `src/app/settings.tsx` | Behind the ⚙ gear, top right on every tab (`src/components/settings-button.tsx`): life map (update), area breakdowns, influences & coaching style, terms & privacy, delete all data. Pushed on top of the tabs by the root Stack in `src/app/_layout.tsx`. |
+| Coach | `src/app/(tabs)/coach.tsx` | Chat with the coach, plus a short daily check-in thread. Tap 🎙 to answer by voice: the recording is transcribed (`src/app/api/transcribe+api.ts`, Gemini) into the text box to check before sending. When the coach asks a short multiple-choice question, its options show as buttons (pick one, or tap in order to rank): `src/components/quick-replies.tsx`, `src/lib/choices.ts`. |
+| Week | `src/app/(tabs)/week.tsx`, `src/lib/week.ts` | This week's plan: calendar strip + day-by-day list of habits (on their days) and one-off items. "Plan my week with my coach" fills it; items can be added by hand and sent to the phone calendar. |
+| Life map | `src/components/life-map.tsx`, `src/lib/life-map.ts` | First step of onboarding: rate all 11 life areas 1–10 (wheel fills in), pick up to 3 focus areas, say why now. Retake from Settings; the old map shows as a dashed line. |
+| Make it yours | `src/components/influences-form.tsx`, `src/lib/influences.ts` | After the life map: swipe 20 cards (right = love, left = not for me, up = don't know), search or add anyone else (`src/components/own-influences.tsx`; unknown names are identified by the AI via `src/app/api/identify+api.ts` → `src/server/identify.ts`, then confirmed by the user), pick a coaching tone. Sent to the coach so it speaks the user's language. Edit from Settings. |
 | Area playbooks | `src/coach/playbooks/*.md` | Leading frameworks, questions, habits and limits per coached area. The server loads the ones for the user's focus areas. |
-| Progress | `src/app/progress.tsx` | Vision panels that gain colour as habits are done (never fades), 14-day history per habit, weekly review. |
-| Vision | `src/app/vision.tsx` | Life map wheel and retake, my influences, the saved Vision Profile, delete-all-data. |
+| Progress | `src/app/(tabs)/progress.tsx` | Vision panels that gain colour as habits are done (never fades), 14-day history per habit, weekly review. |
+| Vision | `src/app/(tabs)/vision.tsx` | The saved Vision Profile. |
 | Data | `src/state/store.tsx` | Everything is stored on the device only (AsyncStorage). |
 
 When the coach outputs a Vision Profile, the app saves it and creates habits from its "Active habits" table automatically.
@@ -47,6 +50,10 @@ npx tsx tests/profile.test.ts
 npx tsx tests/life-map.test.ts
 npx tsx tests/week.test.ts
 npx tsx tests/influences.test.ts
+npx tsx tests/consent.test.ts
+npx tsx tests/setup.test.ts
+npx tsx tests/area-detail.test.ts
+npx tsx tests/choices.test.ts
 ```
 
 ## Known limits of this prototype

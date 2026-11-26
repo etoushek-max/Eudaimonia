@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { notify } from '@/components/ui';
+import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { readRecording, RECORDING_OPTIONS } from '@/lib/voice';
 
@@ -83,6 +84,6 @@ export function MicButton({ onText, disabled }: { onText: (text: string) => void
 }
 
 const styles = StyleSheet.create({
-  button: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  button: { borderWidth: 1, borderColor: Colors.light.border, width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
   icon: { fontSize: 20, lineHeight: 24 },
 });

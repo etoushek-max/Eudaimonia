@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Pill, Row, Screen } from '@/components/ui';
-import { AreaColors, Spacing } from '@/constants/theme';
+import { AreaColors, Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey } from '@/lib/dates';
@@ -301,7 +301,9 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: Spacing.two,
-    borderRadius: Spacing.two,
+    borderRadius: Spacing.three,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     gap: 2,
   },
   dots: {
@@ -318,8 +320,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: Spacing.two,
-    padding: Spacing.two,
-    borderRadius: Spacing.two,
+    padding: Spacing.two + Spacing.one,
+    borderRadius: Spacing.three,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
   },
   rowMain: {
     flex: 1,

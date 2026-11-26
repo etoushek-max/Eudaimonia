@@ -11,7 +11,7 @@ export interface LifeArea {
 }
 
 export const LIFE_AREAS: readonly LifeArea[] = [
-  { name: 'Body', short: 'Body', hint: 'Fitness, food, sleep, energy', playbook: 'body' },
+  { name: 'Body', short: 'Body', hint: 'Sleep, eating, movement, energy, health', playbook: 'body' },
   { name: 'Mental health', short: 'Mind', hint: 'Mood, stress, calm' },
   { name: 'Relationships', short: 'People', hint: 'Partner, family, friends', playbook: 'relationships' },
   { name: 'Time & attention', short: 'Time', hint: 'Screens, gaming, focus, work hours', playbook: 'time-attention' },
@@ -32,7 +32,10 @@ export interface LifeMap {
   scores: Record<string, number>;
   /** Up to 3 area names where they most want change. */
   focus: string[];
-  /** "What made you download Eudaimonia today?" in their words. */
+  /**
+   * In their words. First map: "What made you download Eudaimonia today?"
+   * Retakes: "What keeps you coming back to this work?"
+   */
   whyNow: string;
   takenAt: string;
 }
@@ -81,7 +84,12 @@ export function lifeMapSummary(map: LifeMap, previous?: LifeMap | null): string 
     `Life map — satisfaction 1–10${when}:`,
     ...lines,
     `Focus areas: ${map.focus.join(', ') || '(none chosen)'}`,
-    `Why they downloaded the app: ${map.whyNow.trim() || '(not given)'}`,
+    ...(previous
+      ? [
+          `What keeps them coming back to this work: ${map.whyNow.trim() || '(not given)'}`,
+          `Their answer last time: ${previous.whyNow.trim() || '(not given)'}`,
+        ]
+      : [`Why they downloaded the app: ${map.whyNow.trim() || '(not given)'}`]),
   ].join('\n') + prev;
 }
 

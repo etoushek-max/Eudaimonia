@@ -5,7 +5,7 @@ import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 import { MicButton } from '@/components/mic-button';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Pill, Row } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isComplete, LIFE_AREAS, MAX_FOCUS, type LifeMap } from '@/lib/life-map';
 
@@ -156,30 +156,11 @@ export function LifeMapForm({
                   {area.hint}
                 </ThemedText>
               </Row>
-              <View style={styles.scale}>
-                {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
-                  const on = scores[area.name] === n;
-                  return (
-                    <Pressable
-                      key={n}
-                      accessibilityRole="button"
-                      accessibilityLabel={`${area.name}: ${n} out of 10`}
-                      accessibilityState={{ selected: on }}
-                      onPress={() => setScores((s) => ({ ...s, [area.name]: n }))}
-                      style={[
-                        styles.dot,
-                        {
-                          backgroundColor: on ? theme.accent : theme.backgroundElement,
-                          borderColor: (scores[area.name] ?? 0) >= n ? theme.accent : theme.backgroundSelected,
-                        },
-                      ]}>
-                      <ThemedText type="small" style={on ? { color: theme.onAccent } : undefined}>
-                        {n}
-                      </ThemedText>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              <RatingScale
+                label={area.name}
+                value={scores[area.name]}
+                onChange={(n) => setScores((s) => ({ ...s, [area.name]: n }))}
+              />
             </Card>
           ))}
           <Button
@@ -216,8 +197,13 @@ export function LifeMapForm({
       {step === 'why' && (
         <>
           <ThemedText type="smallBold">
-            {retake ? 'What’s changed since last time?' : 'What made you download Eudaimonia today?'}
+            {retake ? 'What keeps you coming back to this work?' : 'What made you download Eudaimonia today?'}
           </ThemedText>
+          {retake && previous?.whyNow.trim() ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              Last time you said: “{previous.whyNow.trim()}”
+            </ThemedText>
+          ) : null}
           <View style={styles.answer}>
             <TextInput
               style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
@@ -238,6 +224,45 @@ export function LifeMapForm({
       )}
 
       {onCancel && <Button label="Cancel" kind="secondary" small onPress={onCancel} />}
+    </View>
+  );
+}
+
+/** A row of 1–10 taps; the dots up to the chosen value are outlined. */
+export function RatingScale({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: number | undefined;
+  onChange: (n: number) => void;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.scale}>
+      {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
+        const on = value === n;
+        return (
+          <Pressable
+            key={n}
+            accessibilityRole="button"
+            accessibilityLabel={`${label}: ${n} out of 10`}
+            accessibilityState={{ selected: on }}
+            onPress={() => onChange(n)}
+            style={[
+              styles.dot,
+              {
+                backgroundColor: on ? theme.accent : theme.backgroundElement,
+                borderColor: (value ?? 0) >= n ? theme.accent : theme.backgroundSelected,
+              },
+            ]}>
+            <ThemedText type="small" style={on ? { color: theme.onAccent } : undefined}>
+              {n}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -266,6 +291,8 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     borderRadius: Spacing.three,
+    borderWidth: 1,
+    borderColor: Colors.light.border,
     padding: Spacing.three,
     fontSize: 16,
     minHeight: 100,

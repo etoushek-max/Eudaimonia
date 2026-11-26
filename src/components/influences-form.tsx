@@ -1,12 +1,20 @@
 import { useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
-import { MicButton } from '@/components/mic-button';
+import { OwnInfluences } from '@/components/own-influences';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Pill, Row } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { INFLUENCES, styleSummary, suggestTone, type Influences, type Rating, type Tone } from '@/lib/influences';
+import {
+  INFLUENCES,
+  styleSummary,
+  suggestTone,
+  type Influences,
+  type OwnInfluence,
+  type Rating,
+  type Tone,
+} from '@/lib/influences';
 
 const SWIPE = 90;
 const TONE_LABELS: Record<Tone, string> = { gentle: 'Gentle', balanced: 'Balanced', direct: 'Straight-talking' };
@@ -15,11 +23,14 @@ const TONE_LABELS: Record<Tone, string> = { gentle: 'Gentle', balanced: 'Balance
 export function InfluencesForm({
   initial,
   finishLabel,
+  finishNote,
   onDone,
   onCancel,
 }: {
   initial?: Influences | null;
   finishLabel: string;
+  /** One line above the finish button saying what happens next. */
+  finishNote?: string;
   onDone: (influences: Influences) => void;
   onCancel?: () => void;
 }) {
@@ -30,6 +41,8 @@ export function InfluencesForm({
     ratings: initial?.ratings ?? ({} as Record<string, Rating>),
   }));
   const { index, ratings } = progress;
+  const [own, setOwn] = useState<OwnInfluence[]>(initial?.own ?? []);
+  // Free text saved before "own" existed: kept until they remove it.
   const [others, setOthers] = useState(initial?.others ?? '');
   const [tone, setTone] = useState<Tone | null>(initial?.tone ?? null);
 
@@ -87,22 +100,20 @@ export function InfluencesForm({
         )}
         <ThemedText themeColor="textSecondary">{styleSummary(ratings)}</ThemedText>
 
-        <ThemedText type="smallBold">Anyone else who’s shaped you?</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          Authors, teachers, podcasts, courses, faith, family — anyone.
-        </ThemedText>
-        <View style={styles.answer}>
-          <TextInput
-            style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-            placeholder="Type, or tap 🎙 to talk"
-            placeholderTextColor={theme.textSecondary}
-            value={others}
-            onChangeText={setOthers}
-            multiline
-            maxLength={500}
-          />
-          <MicButton onText={(t) => setOthers((o) => (o.trim() ? `${o.trim()}, ${t}` : t))} />
-        </View>
+        <OwnInfluences
+          own={own}
+          onChange={setOwn}
+          lovedCardIds={loved.map((i) => i.id)}
+          onLoveCard={(c) => setProgress((p) => ({ ...p, ratings: { ...p.ratings, [c.id]: 'love' } }))}
+        />
+        {others.trim() ? (
+          <Row style={styles.legacy}>
+            <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+              You also wrote: {others}
+            </ThemedText>
+            <Button label="Remove" kind="secondary" small onPress={() => setOthers('')} />
+          </Row>
+        ) : null}
 
         <ThemedText type="smallBold">How should your coach talk to you?</ThemedText>
         <Row>
@@ -116,14 +127,24 @@ export function InfluencesForm({
           ))}
         </Row>
 
-        <Row>
-          <Button label="Back" kind="secondary" onPress={back} />
+        {/* Set apart from the choices above, so the way forward is obvious. */}
+        <View style={[styles.footer, { borderTopColor: theme.border }]}>
+          {finishNote ? (
+            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+              {finishNote}
+            </ThemedText>
+          ) : null}
           <Button
             label={finishLabel}
-            onPress={() => onDone({ ratings, others: others.trim(), tone: chosen, takenAt: new Date().toISOString() })}
+            onPress={() =>
+              onDone({ ratings, own, others: others.trim(), tone: chosen, takenAt: new Date().toISOString() })
+            }
           />
-        </Row>
-        {onCancel && <Button label="Cancel" kind="secondary" small onPress={onCancel} />}
+          <Row style={styles.footerLinks}>
+            <Button label="← Back to the cards" kind="secondary" small onPress={back} />
+            {onCancel && <Button label="Cancel" kind="secondary" small onPress={onCancel} />}
+          </Row>
+        </View>
       </View>
     );
   }
@@ -230,15 +251,17 @@ const styles = StyleSheet.create({
   symbolCircle: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
   symbol: { fontSize: 44, lineHeight: 54 },
   stamp: { position: 'absolute', top: Spacing.three, borderWidth: 2, borderRadius: Spacing.two, paddingHorizontal: 8 },
-  stampLove: { left: Spacing.three, borderColor: '#2F6F4F', backgroundColor: '#2F6F4F' },
-  stampNo: { right: Spacing.three, borderColor: '#B4442F', backgroundColor: '#B4442F' },
+  stampLove: { left: Spacing.three, borderColor: '#6E9F7F', backgroundColor: '#6E9F7F' },
+  stampNo: { right: Spacing.three, borderColor: '#C4522F', backgroundColor: '#C4522F' },
   stampText: { color: '#FFFFFF' },
   actions: { flexDirection: 'row', justifyContent: 'space-around' },
   roundWrap: { alignItems: 'center', gap: Spacing.one },
   round: { width: 60, height: 60, borderRadius: 30, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
   roundLabel: { fontSize: 26, lineHeight: 32 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chip: { paddingVertical: Spacing.one, paddingHorizontal: Spacing.two, borderRadius: Spacing.three },
-  answer: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two },
-  input: { flex: 1, borderRadius: Spacing.three, padding: Spacing.three, fontSize: 16, minHeight: 80 },
+  chip: { borderWidth: 1, borderColor: Colors.light.border, paddingVertical: Spacing.one, paddingHorizontal: Spacing.two, borderRadius: Spacing.three },
+  legacy: { flexWrap: 'nowrap' },
+  footer: { gap: Spacing.three, marginTop: Spacing.three, paddingTop: Spacing.four, borderTopWidth: 1 },
+  footerLinks: { justifyContent: 'space-between' },
+  flex: { flex: 1 },
 });

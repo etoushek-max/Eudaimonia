@@ -1,27 +1,34 @@
+// Settings, behind the ⚙ gear on every tab: the setup choices (life map, influences, coaching tone),
+// terms & privacy, and the user's data.
 import { router } from 'expo-router';
-import { View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 
 import { LifeMapWheel } from '@/components/life-map';
-import { ProfileView } from '@/components/profile-view';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, confirm, Row, Screen } from '@/components/ui';
+import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
+import { AreaBreakdowns } from '@/components/zoom-in';
+import { TERMS_URL } from '@/lib/consent';
 import { INFLUENCES, styleSummary } from '@/lib/influences';
+import { HOME } from '@/lib/routes';
 import { useStore } from '@/state/store';
 
 const TONE_NAMES = { gentle: 'Gentle', balanced: 'Balanced', direct: 'Straight-talking' } as const;
 
-export default function VisionScreen() {
+export default function SettingsScreen() {
   const { data, loaded, resetAll } = useStore();
-  if (!loaded) return <Screen>{null}</Screen>;
+  if (!loaded) return <Screen underHeader>{null}</Screen>;
   const latest = data.lifeMaps.at(-1);
   const previous = data.lifeMaps.at(-2);
 
-  return (
-    <Screen>
-      <ThemedText type="subtitle">My vision</ThemedText>
+  const openTerms = () => {
+    if (TERMS_URL) Linking.openURL(TERMS_URL);
+    else notify('Terms & conditions', 'Our terms & conditions page is coming soon to our website.');
+  };
 
+  return (
+    <Screen underHeader>
       <Card>
-        <ThemedText type="smallBold">My life map</ThemedText>
+        <ThemedText type="smallBold">Life map</ThemedText>
         {latest ? (
           <>
             <View style={{ alignItems: 'center' }}>
@@ -52,15 +59,18 @@ export default function VisionScreen() {
         )}
       </Card>
 
+      <AreaBreakdowns />
+
       <Card>
-        <ThemedText type="smallBold">My influences</ThemedText>
+        <ThemedText type="smallBold">Influences & coaching style</ThemedText>
         {data.influences ? (
           <>
             <ThemedText type="small">
               Love:{' '}
-              {INFLUENCES.filter((i) => data.influences?.ratings[i.id] === 'love')
-                .map((i) => `${i.symbol} ${i.name}`)
-                .join(', ') || '—'}
+              {[
+                ...INFLUENCES.filter((i) => data.influences?.ratings[i.id] === 'love').map((i) => `${i.symbol} ${i.name}`),
+                ...data.influences.own.map((o) => o.name),
+              ].join(', ') || '—'}
             </ThemedText>
             <ThemedText type="small">
               Not for me:{' '}
@@ -80,34 +90,23 @@ export default function VisionScreen() {
           </ThemedText>
         )}
         <Button
-          label={data.influences ? 'Update my influences' : 'Choose my influences'}
+          label={data.influences ? 'Update my influences & coaching style' : 'Choose my influences & coaching style'}
           kind="secondary"
           onPress={() => router.navigate({ pathname: '/coach', params: { influences: 'edit' } })}
         />
       </Card>
 
-      {data.profile ? (
-        <>
-          {data.profileUpdatedAt && (
-            <ThemedText type="small" themeColor="textSecondary">
-              Last updated {new Date(data.profileUpdatedAt).toLocaleDateString()}. Your coach updates this after your
-              first session and each weekly review.
-            </ThemedText>
-          )}
-          <Card>
-            <ProfileView profile={data.profile} />
-          </Card>
-          <Button label="Talk to my coach about my vision" onPress={() => router.navigate('/coach')} />
-        </>
-      ) : (
-        <Card>
-          <ThemedText>
-            Your Vision Profile appears here after your first session: your eudaimonia in your own words, your vision
-            picture, and your active habits.
-          </ThemedText>
-          <Button label="Start my first session" onPress={() => router.navigate('/coach')} />
-        </Card>
-      )}
+      <Card>
+        <ThemedText type="smallBold">Terms & privacy</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          {data.consent
+            ? `You agreed to our terms on ${new Date(data.consent.agreedAt).toLocaleDateString()}.`
+            : 'Our terms & conditions.'}
+        </ThemedText>
+        <Pressable accessibilityRole="link" onPress={openTerms}>
+          <ThemedText type="linkPrimary">Read our terms & conditions →</ThemedText>
+        </Pressable>
+      </Card>
 
       <Card>
         <ThemedText type="smallBold">Your data</ThemedText>
@@ -124,7 +123,11 @@ export default function VisionScreen() {
               confirm(
                 'Delete everything?',
                 'Your vision, habits, history and conversations will be permanently deleted from this device.',
-                resetAll,
+                () => {
+                  // Start over at Setup once they agree to the terms again.
+                  router.navigate(HOME);
+                  resetAll();
+                },
               )
             }
           />
