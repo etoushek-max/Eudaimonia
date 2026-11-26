@@ -2,6 +2,7 @@ import type { AreaDetail } from './area-detail';
 import { prettyDate } from './dates';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
+import type { Pulse } from './pulse';
 import type { ChatMessage } from './types';
 
 export type CoachMode = 'onboarding' | 'chat' | 'review' | 'plan' | 'checkin';
@@ -26,6 +27,8 @@ export async function askCoach(args: {
   influences: Influences | null;
   /** Latest and previous breakdown per area (see recentDetails). */
   areaDetails: AreaDetail[];
+  /** Latest and previous flourishing pulse (see recentPulses). */
+  pulses: Pulse[];
 }): Promise<CoachReply> {
   const res = await fetch('/api/coach', {
     method: 'POST',

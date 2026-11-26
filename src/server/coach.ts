@@ -6,6 +6,7 @@ import path from 'node:path';
 import { areaDetailSummary, type AreaDetail } from '@/lib/area-detail';
 import { influencesSummary, type Influences } from '@/lib/influences';
 import { lifeMapSummary, playbooksFor, type LifeMap } from '@/lib/life-map';
+import { pulseSummary, type Pulse } from '@/lib/pulse';
 
 import { hasGeminiKey, runGemini } from './gemini';
 
@@ -27,6 +28,7 @@ export interface CoachRequest {
   previousLifeMap: LifeMap | null;
   influences: Influences | null;
   areaDetails: AreaDetail[];
+  pulses: Pulse[];
 }
 
 export interface CoachResult {
@@ -39,13 +41,15 @@ const APP_CONTEXT = `You are running inside the Eudaimonia prototype app (not a 
 
 - The app saves the Vision Profile automatically. Whenever you create or update it, output it inside a fenced code block whose first line is "# Vision Profile". Tell the user it's saved in their Vision tab (never ask them to save it to project knowledge).
 - In the Vision Profile, use this exact table for active habits so the app can track them:
-  | Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan |
-  Area is one of: Body, Time & attention, Relationships, Other. Time is 24-hour HH:MM (best guess from what they said; leave blank if unknown). If a habit isn't daily, put its days before the time, e.g. "Mon/Wed/Fri 07:00" or "Weekdays 18:30".
+  | Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan | Next step |
+  Next step is the habit's growth path beyond the tiny version ("10 push-ups by January"); the app shows it on Today. Area is one of: Body, Time & attention, Relationships, Other. Relationships includes community and groups, but always write it as "Relationships" (here and in week plans) so the app can file it. Time is 24-hour HH:MM (best guess from what they said; leave blank if unknown). If a habit isn't daily, put its days before the time, e.g. "Mon/Wed/Fri 07:00" or "Weekdays 18:30".
 - The app has a Week tab. When you agree a plan for the coming week, output it in a fenced code block whose first line is "# Week plan", one line per one-off action: "- Mon 18:00 | Relationships | Call Mum" (day, optional 24-hour time, area, action). Habits are already on the calendar by their days, so don't repeat them; list only one-off actions (prep, bookings, calls, events) and anything they want to fit around. Keep it to what they agreed — usually 2–8 lines. Tell them it's saved in their Week tab.
 - Quick replies: when you ask a short question with a few real answers (2–5, like "which area first?"), end your message with a fenced code block whose first line is "# Choices" (pick one) or "# Rank" (when their order matters), then one "- option" line each, each under 6 words. The app shows these as buttons; they can still type instead. Never use it for open questions (feelings, reasons, stories, their own words), at most one block per message, always last. Don't mention the buttons or the block.
   - When you lead an overwhelmed user (see "Lead when they're overwhelmed"), that message has exactly three parts: one line acknowledging the feeling; your suggestion with a one-sentence reason ("I'd suggest we start with Time & attention: it scored lowest, and more time and focus makes money and learning easier."); and the check "Shall we start there?" as its only question. Don't ask anything else in that message and don't start the deeper questions until they agree. End it with a "# Choices" block: "- Yes, let's start there", then "- I'd rather start with <other area>" for each other option.
   - The buttons must answer the question you actually asked. If your last question is open, add no block.
   - When they choose for themselves, ask which would make the biggest difference, not which they want to tackle first.
+- Flourishing pulse: the app shows the six pulse questions as a tap card, so never ask them in text. When it's time (onboarding step 6, or a weekly review when the pulse below says "due now"), write one short line (e.g. "Quick check before we pick habits:") and end the message with a fenced code block whose only line is "# Pulse". Don't add a "# Choices" block to that message. Their answer arrives as "My flourishing pulse: …"; the app saves it and gives you the latest pulse and changes below. In the Vision Profile's "## Flourishing pulse" table, copy the numbers exactly from that data, one dated row per pulse.
+- Safety check notes: the Vision Profile is stored on their device and sent with each message, so keep anything from the safety check to a few neutral words in Coach notes ("money is a worry right now"), never details.
 - In "## Vision picture", use one line per area: "- <Area>: <scene>".
 - The app gives you today's habit log below. It is the source of truth: don't ask about habits already logged — respond to them.
 - The user may answer by voice dictation; ignore obvious transcription errors.
@@ -103,6 +107,7 @@ function contextBlock(req: CoachRequest): string {
     req.lifeMap ? lifeMapSummary(req.lifeMap, req.previousLifeMap) : 'Life map: (not taken yet)',
     req.influences ? influencesSummary(req.influences) : 'Influences: (not set yet)',
     areaDetailSummary(req.areaDetails, req.lifeMap) || 'Area breakdowns: (none yet)',
+    pulseSummary(req.pulses),
     `Today: ${req.today}`,
     `Today's habit log:\n${req.habitLog || '(nothing logged yet)'}`,
     `This week (Monday to Sunday):\n${req.weekPlan || '(nothing planned yet)'}`,

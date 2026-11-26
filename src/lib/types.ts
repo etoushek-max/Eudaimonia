@@ -4,6 +4,7 @@ import type { AreaDetail } from './area-detail';
 import type { Consent } from './consent';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
+import type { Pulse } from './pulse';
 import type { PlanItem } from './week';
 
 export type Area = 'Body' | 'Time & attention' | 'Relationships' | 'Other';
@@ -21,6 +22,8 @@ export interface Habit {
   when: string;
   tiny: string;
   obstacle: string;
+  /** Growth path: the next step up once the tiny version feels easy ("10 push-ups by January"). */
+  nextStep?: string;
   createdAt: string;
 }
 
@@ -44,6 +47,8 @@ export interface AppData {
   lifeMaps: LifeMap[];
   /** "Zoom in" breakdowns of life-map areas into parts, oldest first. */
   areaDetails: AreaDetail[];
+  /** Flourishing pulses, oldest first (six 1–10 scores, every two weeks). */
+  pulses: Pulse[];
   /** One-off plan items for the week (from the coach's weekly plan or added by hand). */
   plan: PlanItem[];
   /** "Make it yours": who they love, dislike and learn from, plus preferred tone. */
@@ -61,6 +66,7 @@ export const EMPTY_DATA: AppData = {
   checkins: {},
   lifeMaps: [],
   areaDetails: [],
+  pulses: [],
   plan: [],
   influences: null,
   consent: null,

@@ -4,11 +4,13 @@ import { ApiError as GeminiError } from '@google/genai';
 import { parseAreaDetail, type AreaDetail } from '@/lib/area-detail';
 import { parseInfluences } from '@/lib/influences';
 import { parseLifeMap } from '@/lib/life-map';
+import { parsePulse, type Pulse } from '@/lib/pulse';
 import { COACH_MODES, hasCredentials, runCoach, type CoachMode, type CoachRequest } from '@/server/coach';
 
 const MAX_MESSAGES = 300;
 const MAX_TEXT = 20_000;
 const MAX_AREA_DETAILS = 20;
+const MAX_PULSES = 2;
 
 function bad(message: string, status = 400) {
   return Response.json({ error: message }, { status });
@@ -39,6 +41,13 @@ function parse(body: unknown): CoachRequest | string {
     if (parsed.some((d) => !d)) return 'Invalid area breakdowns.';
     areaDetails = parsed as AreaDetail[];
   }
+  let pulses: Pulse[] = [];
+  if (b.pulses != null) {
+    if (!Array.isArray(b.pulses) || b.pulses.length > MAX_PULSES) return 'Invalid pulses.';
+    const parsed = b.pulses.map(parsePulse);
+    if (parsed.some((p) => !p)) return 'Invalid pulses.';
+    pulses = parsed as Pulse[];
+  }
   return {
     mode: b.mode as CoachMode,
     messages: b.messages as CoachRequest['messages'],
@@ -50,6 +59,7 @@ function parse(body: unknown): CoachRequest | string {
     previousLifeMap,
     influences,
     areaDetails,
+    pulses,
   };
 }
 

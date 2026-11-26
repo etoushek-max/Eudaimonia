@@ -8,6 +8,7 @@ import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
 import type { PlanItem } from '@/lib/week';
 import { parseHabits } from '@/lib/profile';
+import { parsePulse, type Pulse } from '@/lib/pulse';
 import { EMPTY_DATA, type AppData, type ChatMessage, type Habit, type LogStatus } from '@/lib/types';
 
 const STORAGE_KEY = 'eudaimonia:v1';
@@ -23,6 +24,7 @@ interface Store {
   setCheckin: (day: string, messages: ChatMessage[]) => void;
   addLifeMap: (map: LifeMap) => void;
   addAreaDetail: (detail: AreaDetail) => void;
+  addPulse: (pulse: Pulse) => void;
   setInfluences: (influences: Influences) => void;
   setWeekPlan: (items: Omit<PlanItem, 'id' | 'done'>[]) => void;
   addPlanItem: (item: Omit<PlanItem, 'id' | 'done'>) => void;
@@ -54,6 +56,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           areaDetails: Array.isArray(saved.areaDetails)
             ? saved.areaDetails.flatMap((d) => parseAreaDetail(d) ?? [])
             : [],
+          pulses: Array.isArray(saved.pulses) ? saved.pulses.flatMap((p) => parsePulse(p) ?? []) : [],
         });
       })
       .catch((e) => console.warn('Could not load saved data', e))
@@ -120,6 +123,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (detail: AreaDetail) => setData((d) => ({ ...d, areaDetails: [...d.areaDetails, detail] })),
     [],
   );
+  const addPulse = useCallback((pulse: Pulse) => setData((d) => ({ ...d, pulses: [...d.pulses, pulse] })), []);
   // A new plan from the coach replaces unfinished items in the days it covers; done items stay.
   const setWeekPlan = useCallback(
     (items: Omit<PlanItem, 'id' | 'done'>[]) =>
@@ -170,6 +174,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCheckin,
       addLifeMap,
       addAreaDetail,
+      addPulse,
       setInfluences,
       setWeekPlan,
       addPlanItem,
@@ -189,6 +194,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCheckin,
       addLifeMap,
       addAreaDetail,
+      addPulse,
       setInfluences,
       setWeekPlan,
       addPlanItem,

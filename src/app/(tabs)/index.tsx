@@ -140,6 +140,11 @@ function HabitCard({
           Tiny version: {habit.tiny}
         </ThemedText>
       ) : null}
+      {habit.nextStep ? (
+        <ThemedText type="small" themeColor="textSecondary">
+          Next: {habit.nextStep}
+        </ThemedText>
+      ) : null}
       <Row>
         <Pill label="✓ Done" selected={status === 'done'} onPress={() => onSet(status === 'done' ? null : 'done')} />
         <Pill

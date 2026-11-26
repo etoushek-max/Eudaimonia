@@ -13,7 +13,7 @@ export interface LifeArea {
 export const LIFE_AREAS: readonly LifeArea[] = [
   { name: 'Body', short: 'Body', hint: 'Sleep, eating, movement, energy, health', playbook: 'body' },
   { name: 'Mental health', short: 'Mind', hint: 'Mood, stress, calm' },
-  { name: 'Relationships', short: 'People', hint: 'Partner, family, friends', playbook: 'relationships' },
+  { name: 'Relationships', short: 'People', hint: 'Partner, family, friends, community', playbook: 'relationships' },
   { name: 'Time & attention', short: 'Time', hint: 'Screens, gaming, focus, work hours', playbook: 'time-attention' },
   { name: 'Career', short: 'Career', hint: 'Work, skills, ambition' },
   { name: 'Money', short: 'Money', hint: 'Spending, saving, money stress' },

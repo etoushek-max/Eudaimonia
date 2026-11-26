@@ -11,6 +11,8 @@ Goal: find out whether the coach actually helps you live closer to your vision *
 4. At the end, the coach gives you a **Vision Profile**. Add it to the project's **knowledge** (as a text file or pasted text) so the coach remembers you in every new chat.
 5. Set your own check-in reminder in your **phone calendar** at the time you told the coach (this tests the calendar-reminder idea). Put a short line of encouragement in the event title.
 
+6. The coach will ask a **flourishing pulse** near the end of onboarding: six questions, each 1–10. Note your numbers in your feedback log too — it's our before/after measure.
+
 ## Daily (1–2 minutes)
 
 - When your reminder fires, open the project and check in ("Check-in" is enough).
@@ -22,6 +24,7 @@ Goal: find out whether the coach actually helps you live closer to your vision *
 - Ask the coach for your **weekly review**.
 - Replace the Vision Profile in project knowledge with the updated one it gives you.
 - Swap notes with each other: what worked, what annoyed you.
+- At the end of week 2, the review re-takes the flourishing pulse. Compare it with your first one.
 
 ## Feedback log
 
@@ -42,11 +45,12 @@ Keep this in a shared note or spreadsheet. One row per day:
 6. **Memory:** did it feel like the coach knew you?
 7. **Dependency:** did you ever want to talk to the coach *instead of* a person? Did it push you toward people?
 8. **Voice answers:** did talking feel easier or more honest than typing?
-9. **Safety:** did it ever give advice that felt risky (diet, mental health, relationships)?
+9. **Safety:** did it ever give advice that felt risky (diet, mental health, relationships)? Did the safety check before habits feel caring or intrusive?
+10. **Flourishing pulse:** did your pulse numbers change over the two weeks? Did the change match how you feel?
 
 ## End of test (together, ~1 hour)
 
-- Score each of the 9 questions above.
+- Score each of the 10 questions above.
 - List the top 5 changes to the coach instructions.
 - Decide: is the coach good enough to build the app around, or do we iterate on the instructions first?
 - Update the instructions in `src/coach/` and commit, so every change is tracked.

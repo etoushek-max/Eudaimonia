@@ -45,7 +45,7 @@ function toTime(value: string): string {
   return `${String(h).padStart(2, '0')}:${m[2]}`;
 }
 
-/** Read the "Active habits" table. Expects: Habit | Area | Time | When | Tiny | Obstacle. */
+/** Read the "Active habits" table. Expects: Habit | Area | Time | When | Tiny | Obstacle | Next step (optional). */
 export function parseHabits(profile: string): Omit<Habit, 'id' | 'createdAt'>[] {
   const rows = section(profile, 'Active habits')
     .split('\n')
@@ -68,6 +68,7 @@ export function parseHabits(profile: string): Omit<Habit, 'id' | 'createdAt'>[] 
         when: sixCol ? cells[3] : (cells[1] ?? ''),
         tiny: sixCol ? cells[4] : (cells[2] ?? ''),
         obstacle: sixCol ? cells[5] : (cells[3] ?? ''),
+        ...(cells.length >= 7 && cells[6] ? { nextStep: cells[6] } : {}),
       };
     });
 }

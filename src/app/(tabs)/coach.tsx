@@ -6,6 +6,7 @@ import { CoachAvatar, type CoachMood } from '@/components/coach-avatar';
 import { InfluencesForm } from '@/components/influences-form';
 import { LifeMapForm } from '@/components/life-map';
 import { MicButton } from '@/components/mic-button';
+import { PulseCard } from '@/components/pulse-card';
 import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, Pill, Row, Screen } from '@/components/ui';
@@ -19,6 +20,7 @@ import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
 import { extractProfile, messageText, withoutProfile } from '@/lib/profile';
 import { todaySummary } from '@/lib/progress';
+import { hasPulseRequest, pulseAnswer, recentPulses, withoutPulseRequest, type Pulse } from '@/lib/pulse';
 import type { ChatMessage } from '@/lib/types';
 import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
 import { HOME } from '@/lib/routes';
@@ -33,7 +35,8 @@ export default function CoachScreen() {
     lifemap?: string;
     influences?: string;
   }>();
-  const { data, loaded, setCoachThread, setCheckin, saveProfile, addLifeMap, setWeekPlan, setInfluences } = useStore();
+  const { data, loaded, setCoachThread, setCheckin, saveProfile, addLifeMap, setWeekPlan, setInfluences, addPulse } =
+    useStore();
   // First-time onboarding: life map first, then "Make it yours", then the first session.
   const [pendingMap, setPendingMap] = useState<LifeMap | null>(null);
   const [showInfluences, setShowInfluences] = useState(false);
@@ -55,14 +58,20 @@ export default function CoachScreen() {
   const saveThread = (messages: ChatMessage[]) =>
     tab === 'checkin' ? setCheckin(today, messages) : setCoachThread(messages);
 
-  const send = async (text: string, mode?: CoachMode, newMap?: LifeMap, newInfluences?: Influences) => {
+  const send = async (text: string, mode?: CoachMode, newMap?: LifeMap, newInfluences?: Influences, newPulse?: Pulse) => {
     const content = text.trim();
     if (!content || busy) return;
     const messages: ChatMessage[] = [...thread, { role: 'user', content }];
-    await run(messages, mode, newMap, newInfluences);
+    await run(messages, mode, newMap, newInfluences, newPulse);
   };
 
-  const run = async (messages: ChatMessage[], mode?: CoachMode, newMap?: LifeMap, newInfluences?: Influences) => {
+  const run = async (
+    messages: ChatMessage[],
+    mode?: CoachMode,
+    newMap?: LifeMap,
+    newInfluences?: Influences,
+    newPulse?: Pulse,
+  ) => {
     // A map saved this moment isn't in `data` yet, so it's passed in directly.
     const maps = newMap ? [...data.lifeMaps, newMap] : data.lifeMaps;
     setDraft('');
@@ -80,6 +89,8 @@ export default function CoachScreen() {
         previousLifeMap: maps.at(-2) ?? null,
         influences: newInfluences ?? data.influences,
         areaDetails: recentDetails(data.areaDetails),
+        // A pulse sent this moment isn't in `data` yet, so it's passed in directly.
+        pulses: recentPulses(newPulse ? [...data.pulses, newPulse] : data.pulses),
       });
       saveThread([...messages, { role: 'assistant', content: reply.content }]);
       const profile = extractProfile(reply.text);
@@ -112,7 +123,10 @@ export default function CoachScreen() {
   const lastIsUser = thread.length > 0 && thread[thread.length - 1].role === 'user';
   // Buttons for the coach's latest question, if it offered choices. They go once it's answered.
   const last = thread.at(-1);
-  const choices = last?.role === 'assistant' && !busy ? extractChoices(messageText(last)) : null;
+  const lastText = last?.role === 'assistant' && !busy ? messageText(last) : '';
+  // The pulse card wins over buttons if the coach asked for both.
+  const askPulse = !!lastText && hasPulseRequest(lastText);
+  const choices = lastText && !askPulse ? extractChoices(lastText) : null;
   if (!loaded) return <Screen scroll={false}>{null}</Screen>;
 
   // Onboarding starts visually with the life map, not a blank chat. ?lifemap=retake re-measures it.
@@ -210,6 +224,16 @@ export default function CoachScreen() {
           renderItem={({ item }) => <Bubble message={item} />}
           ListFooterComponent={
             <>
+              {askPulse && (
+                <PulseCard
+                  key={thread.length}
+                  previous={recentPulses(data.pulses)[0] ?? null}
+                  onSend={(p) => {
+                    addPulse(p);
+                    send(pulseAnswer(p), undefined, undefined, undefined, p);
+                  }}
+                />
+              )}
               {choices && <QuickReplies key={thread.length} choices={choices} onSend={(t) => send(t)} />}
               {busy && (
                 <Row style={styles.thinking}>
@@ -308,7 +332,7 @@ function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.role === 'user';
   const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
   const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutVision);
-  const text = withoutChoices(withoutPlan);
+  const text = withoutPulseRequest(withoutChoices(withoutPlan));
   if (!text && !hadProfile && !hadPlan) return null;
   const bubble = (
     <View

@@ -25,7 +25,7 @@ Life areas (long-term roadmap):
 | Body | Sleep, eating, movement, strength, energy, body image, health & pain (weight-neutral) |
 | Time & attention | Screen time, gaming, work hours |
 | Mental health | Mood, stress — coaching only, never therapy |
-| Relationships | Friends, family, partner, community |
+| Relationships | Friends, family, partner, community and groups (shown as "Relationships & community" in coaching; stored as "Relationships") |
 | Purpose & spirituality | Meaning, values, practice |
 | Career | Work, skills, ambition |
 | Money | Finances, stress, freedom |
@@ -132,7 +132,7 @@ Each area coach is a **playbook**: a file with the leading frameworks for that a
 |---|---|---|---|
 | Body | Physical activity guidelines (WHO/ACSM), progressive overload; Precision Nutrition coaching method; CBT-I sleep principles; body appreciation & functionality (Tylka, Alleva); adherence support for professional advice | No calorie targets or weight-loss regimes; never rate or target appearance; pain and conditions: ask what a professional advised and help them follow it, urgent warning signs → care now; disordered-eating referral | Launch |
 | Time & attention | Cal Newport (*Deep Work*, *Digital Minimalism*); Oliver Burkeman (*Four Thousand Weeks*); Nir Eyal (*Indistractable*) | No moralising; addiction signs → professional help | Launch |
-| Relationships | Gottman Institute research (bids, 5:1 ratio, rituals of connection); attachment theory; Nonviolent Communication (Rosenberg) | Habits, not counselling; abuse → crisis protocol | Launch |
+| Relationships & community | Gottman Institute research (bids, 5:1 ratio, rituals of connection); attachment theory; Nonviolent Communication (Rosenberg); friendship and belonging research (Dunbar, Hall; Surgeon General 2023) — group habits (clubs, classes, teams, faith and volunteer groups) | Habits, not counselling; abuse → crisis protocol | Launch |
 | Mental health | Positive psychology (Seligman, PERMA); behavioural activation; ACT (Hayes) | Coaching for well-being, never therapy or diagnosis | Roadmap |
 | Career | *Designing Your Life* (Burnett & Evans); *So Good They Can't Ignore You* (Newport); career capital (80,000 Hours) | — | Roadmap |
 | Money | Conscious spending (Ramit Sethi); Bogleheads principles; behavioural finance | Education and habits only — never personal investment advice | Roadmap |
@@ -205,6 +205,11 @@ The meta coach becomes proactive: it decides what to do, when, and which area co
 Drawn from established research and philosophy:
 
 - **Eudaimonic well-being:** Ryff's model, Self-Determination Theory (autonomy, competence, relatedness), Seligman's PERMA
+- **Ryff as a lens (v0.2):** the coach reads flourishing through Ryff's six dimensions (self-acceptance, positive relations, autonomy, mastery of daily life, purpose, personal growth). The person's own vision comes first; the dimensions are a lens, not a checklist.
+- **Self-determination theory in every conversation (v0.2):** autonomy (they choose; ask before advising, except lead-and-check when overwhelmed), competence (tiny wins, visible progress, growth paths), relatedness (point to real people and groups, not the coach).
+- **Flourishing pulse (v0.2):** six original 1–10 questions, one per Ryff dimension (not items from Ryff's published scale). Taken as a tap card in the chat at the end of the first session, before habits, and every two weeks at the weekly review; the coach shows the change and asks which number they'd most like to move. Stored on the device with a date and summarised in the Vision Profile. It is the before/after measure for the two-week test.
+- **Safety check (v0.2):** before choosing habits, the coach asks once whether money, housing, health or safety is weighing on them. If yes: acknowledge without pressing, offer a supporting first habit, keep others extra tiny, refer out where needed (health follows the Body rule), Crisis protocol for danger. Noted in a few neutral words only.
+- **Growth paths (v0.2):** every habit has a next step beyond its tiny version ("two push-ups now, ten by January"), shown on Today. Move up only when it feels easy and they want to. Reviews ask "Where did you get better at something this week?"
 - **Philosophy:** Aristotle (virtue, flourishing), the Stoics
 - **Habits:** *Atomic Habits* (James Clear), *Tiny Habits* (BJ Fogg), implementation intentions, WOOP
 - **Accountability conversations:** motivational interviewing — challenge without shaming
@@ -265,6 +270,7 @@ Drawn from established research and philosophy:
 - 2026-11-25 — Prototype coach temporarily runs on a free Gemini key (Google AI Studio); Claude when a Claude key is set. Free tier: test with made-up details only.
 - 2026-11-25 — "Not just a chatbot" principle, visual life map onboarding (assess all areas, coach a few) and evidence-based area playbooks adopted (David's prototype feedback).
 
+- 2026-11-26 — Coach instructions v0.2: Ryff lens, self-determination theory section, flourishing pulse (tap card, every two weeks), safety check before habits, habit growth paths (Next step column), Relationships widened to community and groups (stored name unchanged). Research summary in docs/research-basis.md.
 - 2026-11-25 — "Make it yours": influences swipe cards after the life map, coaching tone, and coach rules (credit ideas, never impersonate, influences frame but don't override, faith follows the user's lead) adopted (David's idea).
 
 ## Open decisions

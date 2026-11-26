@@ -35,6 +35,16 @@ const habits = parseHabits(profile!);
 assert.equal(habits.length, 3);
 assert.deepEqual(habits[0], { name: 'Run 2 km', area: 'Body', time: '07:30', when: 'Before work, from my front door', tiny: 'Shoes on, walk to the corner', obstacle: 'Rain → treadmill at gym' });
 assert.equal(habits[1].area, 'Time & attention');
+
+// v0.2: a 7th column, "Next step" (the habit's growth path). Six-column tables still work (above).
+const seven = parseHabits(`## Active habits (max 3)
+| Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan | Next step |
+|---|---|---|---|---|---|---|
+| Push-ups | Body | 07:00 | After brushing my teeth | 2 push-ups | Tired → 1 push-up | 10 by January |
+`);
+assert.equal(seven[0].nextStep, '10 by January');
+assert.equal(seven[0].obstacle, 'Tired → 1 push-up');
+assert.equal(habits[0].nextStep, undefined);
 assert.equal(habits[2].time, '');
 const scenes = parseVisionPicture(profile!);
 assert.equal(scenes.length, 2);
