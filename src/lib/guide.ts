@@ -8,7 +8,7 @@ const AREA_LINES: Record<string, string> = {
   Body: 'The body carries you everywhere you will ever go. Wise to care for it.',
   'Mental health': 'A calm mind is the soil everything else grows in.',
   Relationships: 'Aristotle thought friendship was one of the greatest goods. I agree with him.',
-  'Time & attention': 'Where your attention goes, your life follows.',
+  'Time & attention': 'Where your attention goes, your life follows. Pick all the areas that are important to you.',
   Career: 'Good work, done well, is one way of becoming yourself.',
   Money: 'Money is a tool. Better that you hold it than it holds you.',
   'Purpose & spirituality': 'Meaning. Ah, the question under all the other questions.',
