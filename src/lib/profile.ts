@@ -1,18 +1,22 @@
 import { AREAS, type Area, type ChatMessage, type Habit } from './types';
 import { parseDays } from './week';
 
+// Fenced (as the instructions ask), or unfenced (as GPT-5 mini usually writes it): from the heading
+// to the next top-level "# " block (Choices, Week plan, Pulse) or the end of the message.
 const PROFILE_BLOCK = /```[a-z]*\s*\n(# Vision Profile[\s\S]*?)```/;
+const BARE_PROFILE = /(?:^|\n)[ \t]*(# Vision Profile[^\n]*(?:\n(?![ \t]*# )[^\n]*)*)/;
+const findProfile = (text: string) => text.match(PROFILE_BLOCK) ?? text.match(BARE_PROFILE);
 
 /** Pull a Vision Profile out of a coach reply, if it contains one. */
 export function extractProfile(text: string): string | null {
-  const match = text.match(PROFILE_BLOCK);
+  const match = findProfile(text);
   return match ? match[1].trim() : null;
 }
 
-/** The reply with any Vision Profile block replaced by a short marker, for the chat view. */
+/** The reply with any Vision Profile block removed, for the chat view. */
 export function withoutProfile(text: string): { text: string; hadProfile: boolean } {
-  const hadProfile = PROFILE_BLOCK.test(text);
-  return { text: text.replace(PROFILE_BLOCK, '').trim(), hadProfile };
+  const match = findProfile(text);
+  return { text: (match ? text.replace(match[0], '') : text).trim(), hadProfile: !!match };
 }
 
 /** Text of a message, ignoring thinking and other non-text blocks. */

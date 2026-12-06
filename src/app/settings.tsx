@@ -1,9 +1,10 @@
-// Settings, behind the ⚙ gear on every tab: the setup choices (life map, influences, coaching tone),
+// Settings, behind the ⚙ gear on every tab: the setup choices (life map, reminders, influences, coaching tone),
 // terms & privacy, and the user's data.
 import { router } from 'expo-router';
 import { Linking, Pressable, View } from 'react-native';
 
 import { LifeMapWheel } from '@/components/life-map';
+import { ReminderSettings } from '@/components/reminder-settings';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
 import { AreaBreakdowns } from '@/components/zoom-in';
@@ -95,6 +96,8 @@ export default function SettingsScreen() {
       </Card>
 
       <AreaBreakdowns />
+
+      <ReminderSettings />
 
       <Card>
         <ThemedText type="smallBold">Influences & coaching style</ThemedText>

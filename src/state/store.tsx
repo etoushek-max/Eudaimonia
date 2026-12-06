@@ -9,6 +9,7 @@ import type { LifeMap } from '@/lib/life-map';
 import type { PlanItem } from '@/lib/week';
 import { parseHabits } from '@/lib/profile';
 import { parsePulse, type Pulse } from '@/lib/pulse';
+import { parseReminderSettings, type ReminderSettings } from '@/lib/reminders';
 import { EMPTY_DATA, type AppData, type ChatMessage, type Habit, type LogStatus } from '@/lib/types';
 
 const STORAGE_KEY = 'eudaimonia:v1';
@@ -34,6 +35,7 @@ interface Store {
   agreeToTerms: () => void;
   /** Theo's tour of the tabs: mark it done, or show it again. */
   setTourDone: (done: boolean) => void;
+  setReminders: (settings: ReminderSettings) => void;
   resetAll: () => void;
   /** Replace everything (used when the account's data is merged in at sign-in). */
   replaceData: (data: AppData) => void;
@@ -49,6 +51,7 @@ function cleanData(saved: Partial<AppData>): AppData {
     consent: parseConsent(saved.consent),
     areaDetails: Array.isArray(saved.areaDetails) ? saved.areaDetails.flatMap((d) => parseAreaDetail(d) ?? []) : [],
     pulses: Array.isArray(saved.pulses) ? saved.pulses.flatMap((p) => parsePulse(p) ?? []) : [],
+    reminders: parseReminderSettings(saved.reminders),
   };
 }
 
@@ -170,6 +173,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (done: boolean) => setData((d) => ({ ...d, tourDoneAt: done ? new Date().toISOString() : null })),
     [],
   );
+  const setReminders = useCallback((reminders: ReminderSettings) => setData((d) => ({ ...d, reminders })), []);
   const resetAll = useCallback(() => setData(EMPTY_DATA), []);
   const replaceData = useCallback((next: AppData) => setData(cleanData(next)), []);
 
@@ -193,6 +197,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removePlanItem,
       agreeToTerms,
       setTourDone,
+      setReminders,
       resetAll,
       replaceData,
     }),
@@ -215,6 +220,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removePlanItem,
       agreeToTerms,
       setTourDone,
+      setReminders,
       resetAll,
       replaceData,
     ],

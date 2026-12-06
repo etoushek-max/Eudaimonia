@@ -5,6 +5,7 @@ import type { Consent } from './consent';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
 import type { Pulse } from './pulse';
+import type { ReminderSettings } from './reminders';
 import type { PlanItem } from './week';
 
 export type Area = 'Body' | 'Time & attention' | 'Relationships' | 'Other';
@@ -57,6 +58,8 @@ export interface AppData {
   consent: Consent | null;
   /** When Theo's tour of the tabs was finished or skipped; null shows it (after setup). */
   tourDoneAt: string | null;
+  /** Check-ins, nudges and the coach's own reminders; null until they turn them on. */
+  reminders: ReminderSettings | null;
 }
 
 export const EMPTY_DATA: AppData = {
@@ -73,4 +76,5 @@ export const EMPTY_DATA: AppData = {
   influences: null,
   consent: null,
   tourDoneAt: null,
+  reminders: null,
 };

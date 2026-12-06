@@ -1,0 +1,20 @@
+// The web version has no reminders: browsers only notify while the page is open.
+import type { Reminder } from './reminders';
+
+export const notificationsSupported = false;
+
+export async function notificationsAllowed(): Promise<boolean> {
+  return false;
+}
+
+export async function requestNotifications(): Promise<boolean> {
+  return false;
+}
+
+export async function scheduleReminders(_reminders: Reminder[]): Promise<number> {
+  return 0;
+}
+
+export async function cancelReminders(): Promise<void> {}
+
+export function useReminderTaps(_ready: boolean) {}

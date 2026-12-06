@@ -19,6 +19,7 @@ import { BodyFont, Colors } from '@/constants/theme';
 import { hasAgreed } from '@/lib/consent';
 import { isSetupComplete } from '@/lib/setup';
 import { AuthProvider, useAuth } from '@/state/auth';
+import { ReminderProvider } from '@/state/reminders';
 import { StoreProvider, useStore } from '@/state/store';
 import { SyncBridge, useSyncStatus } from '@/state/sync';
 
@@ -60,9 +61,11 @@ export default function TabLayout() {
       <AuthProvider>
         <StoreProvider>
           <SyncBridge />
-          <AnimatedSplashOverlay />
-          <Main />
-          <DialogHost />
+          <ReminderProvider>
+            <AnimatedSplashOverlay />
+            <Main />
+            <DialogHost />
+          </ReminderProvider>
         </StoreProvider>
       </AuthProvider>
     </ThemeProvider>

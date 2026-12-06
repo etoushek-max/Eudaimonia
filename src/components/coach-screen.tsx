@@ -3,6 +3,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
 
+import { CalendarOffer } from '@/components/calendar-offer';
 import { CoachAvatar, type CoachMood } from '@/components/coach-avatar';
 import { InfluencesForm } from '@/components/influences-form';
 import { LifeMapForm } from '@/components/life-map';
@@ -60,6 +61,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [calendarDone, setCalendarDone] = useState(-1);
   const list = useRef<FlatList<ChatMessage>>(null);
 
   const today = dateKey();
@@ -148,6 +150,10 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   // The pulse card wins over buttons if the coach asked for both.
   const askPulse = !!lastText && hasPulseRequest(lastText);
   const choices = lastText && !askPulse ? extractChoices(lastText) : null;
+  // The coach just saved a plan or habits: offer to put them in the calendar (once per reply).
+  const savedPlan = !!lastText && withoutWeekPlan(lastText).hadPlan;
+  const savedHabits = !!lastText && withoutProfile(lastText).hadProfile && data.habits.length > 0;
+  const offerCalendar = (savedPlan || savedHabits) && calendarDone !== thread.length;
   if (!loaded) return <Screen scroll={false}>{null}</Screen>;
 
   // Onboarding starts visually with the life map, not a blank chat. ?lifemap=retake re-measures it.
@@ -269,6 +275,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
                 />
               )}
               {choices && <QuickReplies key={thread.length} choices={choices} onSend={(t) => send(t)} />}
+              {offerCalendar && (
+                <CalendarOffer plan={savedPlan} habits={savedHabits} onDone={() => setCalendarDone(thread.length)} />
+              )}
               {busy && (
                 <Row style={styles.thinking}>
                   <CoachAvatar size={30} mood="thinking" />
@@ -343,7 +352,7 @@ function Intro({
         <ThemedText type="smallBold">Today’s check-in</ThemedText>
         <ThemedText>
           {hasHabits
-            ? 'Mark your habits on the Welcome tab first, then check in. It takes under a minute.'
+            ? 'Mark your habits on the Today tab first, then check in. It takes under a minute.'
             : 'Once you have habits, check in here each day. It takes under a minute.'}
         </ThemedText>
         <Button label="Start check-in" onPress={() => onStart('Check-in for today.')} />
@@ -372,7 +381,8 @@ function Bubble({ message }: { message: ChatMessage }) {
   const mine = message.role === 'user';
   const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
   const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutVision);
-  const text = withoutPulseRequest(withoutChoices(withoutPlan));
+  // Removing blocks can leave runs of blank lines between the coach's sentences.
+  const text = withoutPulseRequest(withoutChoices(withoutPlan)).replace(/\n\s*\n\s*\n/g, '\n\n').trim();
   if (!text && !hadProfile && !hadPlan) return null;
   const bubble = (
     <View

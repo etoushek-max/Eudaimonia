@@ -7,6 +7,7 @@ import type { Consent } from './consent';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
 import type { Pulse } from './pulse';
+import { parseReminderSettings, type ReminderSettings } from './reminders';
 import { EMPTY_DATA, type AppData, type ChatMessage, type Habit, type LogStatus } from './types';
 import type { PlanItem } from './week';
 
@@ -62,7 +63,7 @@ function putThread(t: Tables, thread: string, messages: ChatMessage[]) {
 export function appDataToRows(d: AppData): Tables {
   const t = emptyTables();
 
-  if (d.profile !== null || d.profileUpdatedAt !== null || d.influences || d.consent || d.tourDoneAt) {
+  if (d.profile !== null || d.profileUpdatedAt !== null || d.influences || d.consent || d.tourDoneAt || d.reminders) {
     put(t.user_state, USER_STATE_KEY, {
       vision_profile: d.profile,
       profile_updated_at: ts(d.profileUpdatedAt),
@@ -74,6 +75,7 @@ export function appDataToRows(d: AppData): Tables {
         influences: d.influences,
         consent: d.consent,
         tourDoneAt: d.tourDoneAt,
+        reminders: d.reminders,
       },
     });
   }
@@ -114,6 +116,7 @@ export function rowsToAppData(t: Tables): AppData {
         influences?: Influences | null;
         consent?: Consent | null;
         tourDoneAt?: string | null;
+        reminders?: ReminderSettings | null;
       }
     | undefined;
 
@@ -145,6 +148,7 @@ export function rowsToAppData(t: Tables): AppData {
     influences: state?.influences ?? null,
     consent: state?.consent ?? null,
     tourDoneAt: state?.tourDoneAt ?? null,
+    reminders: parseReminderSettings(state?.reminders),
     habits: dataOf<Habit>(t.habits).sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')),
     log,
     lifeMaps: dataOf<LifeMap>(t.life_maps).sort(byTime),
@@ -206,8 +210,8 @@ export function apply(base: Tables, changes: Changes): Tables {
   return out;
 }
 
-type UserState = Pick<AppData, 'profile' | 'profileUpdatedAt' | 'influences' | 'consent' | 'tourDoneAt'>;
-const USER_FIELDS = ['profile', 'profileUpdatedAt', 'influences', 'consent', 'tourDoneAt'] as const;
+type UserState = Pick<AppData, 'profile' | 'profileUpdatedAt' | 'influences' | 'consent' | 'tourDoneAt' | 'reminders'>;
+const USER_FIELDS = ['profile', 'profileUpdatedAt', 'influences', 'consent', 'tourDoneAt', 'reminders'] as const;
 
 const userState = (t: Tables): UserState | null =>
   (t.user_state[USER_STATE_KEY]?.data as UserState | undefined) ?? null;

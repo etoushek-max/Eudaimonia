@@ -20,11 +20,11 @@ export const TERMS_URL: string | null = null;
 export const CRISIS_DIRECTORY_URL = 'https://findahelpline.com';
 
 /**
- * True while the prototype's coach runs on Google Gemini's free tier, where Google may use
- * what's sent to improve its products. Shows a short note under the privacy promise.
- * Set to false when the coach moves to the production backend.
+ * Shows a short note under the privacy promise that the AI provider may use what's sent to
+ * improve its products. Only true for a free-tier provider (e.g. Gemini's free key). Off now that
+ * every user's coach goes through our server's paid OpenAI key, which doesn't train on API data.
  */
-export const PROTOTYPE_AI_NOTICE = true;
+export const PROTOTYPE_AI_NOTICE = false;
 
 export interface Consent {
   termsVersion: string;

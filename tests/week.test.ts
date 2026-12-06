@@ -65,4 +65,16 @@ assert.match(ics, /RRULE:FREQ=WEEKLY;BYDAY=MO,WE,FR/);
 assert.match(ics, /DTSTART:20261126T180000/);
 assert.match(ics, /SUMMARY:🌱 Call Mum/);
 
+
+// GPT-5 mini writes blocks unfenced: the plan is still read, and the heading never shows in the chat.
+const bare = "Here's your week. It's saved in your Week tab.\n\n# Week plan\n- Thu 19:30 | Relationships | Call Mum\n- Sun 15:00 | Body | Meal prep\n\n# Choices\n- Looks good\n- Change times";
+const barePlan = extractWeekPlan(bare, new Date(2026, 11, 7))!;
+assert.deepEqual(barePlan.map((p) => [p.date, p.time, p.title]), [['2026-12-10', '19:30', 'Call Mum'], ['2026-12-13', '15:00', 'Meal prep']]);
+const bareView = withoutWeekPlan(bare);
+assert.equal(bareView.hadPlan, true);
+assert.ok(!bareView.text.includes('Week plan') && !bareView.text.includes('Call Mum') && bareView.text.includes('# Choices'));
+// An empty heading isn't a saved plan, and isn't shown.
+const empty = withoutWeekPlan('What time suits you on Thursday?\n\n# Week plan');
+assert.deepEqual(empty, { text: 'What time suits you on Thursday?', hadPlan: false });
+assert.deepEqual(extractWeekPlan('What time?\n\n# Week plan'), []);
 console.log('week tests passed');

@@ -60,15 +60,15 @@ export async function runOpenAI(opts: {
   return { ...r, model };
 }
 
-/** A short JSON-only answer (used to identify influences). */
-export async function identifyWithOpenAI(system: string, user: string): Promise<string> {
+/** A short JSON-only answer (used to identify influences and to write reminders). */
+export async function identifyWithOpenAI(system: string, user: string, maxTokens = 2000): Promise<string> {
   const r = await respond({
     model: ROUTINE_MODEL,
     system,
     // OpenAI's JSON mode requires the word "JSON" in the input itself, not only the instructions.
     messages: [{ role: 'user', content: `${user}\n\nAnswer in JSON.` }],
     effort: 'minimal',
-    maxTokens: 2000,
+    maxTokens,
     json: true,
   });
   return r.text;

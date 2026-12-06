@@ -57,4 +57,24 @@ const ics = buildIcs(habits.map((h, i) => ({ ...h, id: `h${i}`, createdAt: '' })
 assert.ok(ics.startsWith('BEGIN:VCALENDAR') && ics.includes('RRULE:FREQ=DAILY') && ics.split('BEGIN:VEVENT').length === 4);
 assert.ok(/DTSTART:\d{8}T073000/.test(ics));
 assert.ok(buildIcs(habits.map((h, i) => ({ ...h, id: `h${i}`, createdAt: '' })), true).includes('Eudaimonia: habit'));
+
+// GPT-5 mini writes the profile unfenced: read up to the next top-level block, keeping its own ## sections.
+const bareReply = `Lovely work. It's saved in your Vision tab.
+
+# Vision Profile — Sam
+
+## Active habits
+| Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan | Next step |
+|---|---|---|---|---|---|---|
+| Walk | Body | Weekdays 08:45 | after drop-off | to the corner | rain → mall | 30 minutes |
+
+# Choices
+- Plan my week
+- Not now`;
+const bareProfile = extractProfile(bareReply)!;
+assert.ok(bareProfile.startsWith('# Vision Profile — Sam') && bareProfile.includes('## Active habits') && !bareProfile.includes('Choices'));
+assert.equal(parseHabits(bareProfile)[0].name, 'Walk');
+const bareView = withoutProfile(bareReply);
+assert.ok(bareView.hadProfile && bareView.text.startsWith('Lovely work.') && !bareView.text.includes('Vision Profile') && bareView.text.includes('# Choices'));
+assert.equal(withoutProfile('No profile here.').hadProfile, false);
 console.log('profile + calendar tests passed');

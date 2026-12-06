@@ -94,14 +94,18 @@ export function isScheduled(habit: Pick<Habit, 'days'>, key: string): boolean {
   return !habit.days || habit.days.length === 0 || habit.days.includes(fromKey(key).getDay());
 }
 
+// Fenced (as the instructions ask), or unfenced (as GPT-5 mini usually writes it): the heading and the
+// list lines right under it.
 const PLAN_BLOCK = /```[a-z]*\s*\n(# Week plan[\s\S]*?)```/;
+const BARE_PLAN = /(?:^|\n)[ \t]*(#{1,3}[ \t]*Week plan[^\n]*(?:\n[ \t]*[-*][^\n]*)*)/i;
+const findPlan = (text: string) => text.match(PLAN_BLOCK) ?? text.match(BARE_PLAN);
 
 /**
  * Read a "# Week plan" block from a coach reply. Lines look like "- Mon 18:00 | Relationships | Call Mum".
  * Each day name maps to its next occurrence from `from` (today included), so a Sunday review plans the week ahead.
  */
 export function extractWeekPlan(text: string, from: Date = new Date()): Omit<PlanItem, 'id' | 'done'>[] | null {
-  const match = text.match(PLAN_BLOCK);
+  const match = findPlan(text);
   if (!match) return null;
   const today = new Date(from.getFullYear(), from.getMonth(), from.getDate());
   return match[1]
@@ -123,14 +127,15 @@ export function extractWeekPlan(text: string, from: Date = new Date()): Omit<Pla
     });
 }
 
-/** The reply with any Week plan block removed, for the chat view. */
+/** The reply with any Week plan block removed, for the chat view. An empty block isn't a saved plan. */
 export function withoutWeekPlan(text: string): {
   text: string;
   hadPlan: boolean;
 } {
+  const match = findPlan(text);
   return {
-    text: text.replace(PLAN_BLOCK, '').trim(),
-    hadPlan: PLAN_BLOCK.test(text),
+    text: (match ? text.replace(match[0], '') : text).trim(),
+    hadPlan: !!match && /\n[ \t]*[-*]/.test(match[1]),
   };
 }
 
