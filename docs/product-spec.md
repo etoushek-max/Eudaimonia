@@ -196,7 +196,7 @@ The meta coach becomes proactive: it decides what to do, when, and which area co
 - **Transparency:** users can see why the coach did something and turn proactivity down.
 - **Testing:** simulated users to test coach behaviour before release.
 - **Voice calls (paid tier):** live, real-time voice conversation with the coach. Users can book calls ("Sunday 7pm weekly review call") and opt in to "call me if I'm slipping." Calls ring as an in-app incoming call (iOS CallKit / Android equivalent). Explicit, revocable consent; short and purposeful; the code-enforced limits apply.
-- **Crisis is never handled by an AI call** — route to human crisis lines (e.g. 988 in the US) and a user-chosen emergency contact.
+- **Crisis is never handled by an AI call** — route to human crisis lines (988 in the US and Canada) and a user-chosen emergency contact. Elsewhere we link to a maintained, verified directory (findahelpline.com) rather than keeping our own list of numbers, which could go out of date.
 - **Not planned:** FaceTime (no API for this), AI avatar video, using the user's camera.
 - **Phase 1 groundwork:** build phase 1 on the same loop — rules decide *when*, AI writes *what* — so phase 2 swaps the rules for AI decisions instead of rebuilding.
 
@@ -252,7 +252,7 @@ Drawn from established research and philosophy:
 - **Considering:** founding-member discount for early subscribers; a premium tier (~$24.99–29.99/mo) when live voice calls arrive in phase 2.
 - **Unit economics (to verify in prototype):** app stores take 15% (small-developer rate), so $14.99 nets ~$12.75; expected AI cost ~$1–3 per active user per month.
 - **Market reference (2026):** AI journals/wellness apps $8–15/mo (Reflection, Finch, Rosebud, Headspace, Mindsera, Calm); Noom ~$59–70/mo.
-- **Routine check-ins use a cheap model** for every tier; deeper conversations (onboarding, weekly review, "why didn't I?" digs) can use a stronger model.
+- **Routine check-ins use a cheap model** for every tier; deeper conversations (onboarding, weekly review, "why didn't I?" regroups) can use a stronger model.
 
 ## Decisions log
 

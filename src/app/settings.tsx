@@ -7,7 +7,7 @@ import { LifeMapWheel } from '@/components/life-map';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
 import { AreaBreakdowns } from '@/components/zoom-in';
-import { TERMS_URL } from '@/lib/consent';
+import { CRISIS_DIRECTORY_URL, TERMS_URL } from '@/lib/consent';
 import { INFLUENCES, styleSummary } from '@/lib/influences';
 import { HOME } from '@/lib/routes';
 import { useStore } from '@/state/store';
@@ -105,6 +105,17 @@ export default function SettingsScreen() {
         </ThemedText>
         <Pressable accessibilityRole="link" onPress={openTerms}>
           <ThemedText type="linkPrimary">Read our terms & conditions →</ThemedText>
+        </Pressable>
+      </Card>
+
+      <Card>
+        <ThemedText type="smallBold">Get help now</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          If you’re struggling or in crisis, please reach out to a person right now: call or text 988 in the US or
+          Canada, or your local emergency number.
+        </ThemedText>
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(CRISIS_DIRECTORY_URL)}>
+          <ThemedText type="linkPrimary">Find a line near you (findahelpline.com) →</ThemedText>
         </Pressable>
       </Card>
 

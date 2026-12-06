@@ -13,6 +13,13 @@ export const TERMS_VERSION = '2026-11-26';
 export const TERMS_URL: string | null = null;
 
 /**
+ * Crisis lines outside the US and Canada (where 988 works). We link to a directory that is
+ * maintained and verified by others (ThroughLine) instead of keeping our own list of numbers,
+ * which could go out of date.
+ */
+export const CRISIS_DIRECTORY_URL = 'https://findahelpline.com';
+
+/**
  * True while the prototype's coach runs on Google Gemini's free tier, where Google may use
  * what's sent to improve its products. Shows a short note under the privacy promise.
  * Set to false when the coach moves to the production backend.

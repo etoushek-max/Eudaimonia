@@ -7,7 +7,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Screen } from '@/components/ui';
 import { Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { PROTOTYPE_AI_NOTICE, TERMS_URL } from '@/lib/consent';
+import { CRISIS_DIRECTORY_URL, PROTOTYPE_AI_NOTICE, TERMS_URL } from '@/lib/consent';
 import { useStore } from '@/state/store';
 
 const PILLARS = [
@@ -106,9 +106,14 @@ export function Welcome() {
           </ThemedText>
           <View style={[styles.inset, { backgroundColor: theme.accentSoft }]}>
             <ThemedText type="small">
-              If you’re struggling or in crisis, please reach out to a person right now: call or text 988 in the US, or
-              your local emergency number.
+              If you’re struggling or in crisis, please reach out to a person right now: call or text 988 in the US or
+              Canada, or your local emergency number.
             </ThemedText>
+            <Pressable accessibilityRole="link" onPress={() => Linking.openURL(CRISIS_DIRECTORY_URL)}>
+              <ThemedText type="small" themeColor="accent" style={styles.underline}>
+                Elsewhere: find a free, confidential line near you at findahelpline.com →
+              </ThemedText>
+            </Pressable>
           </View>
         </Card>
 

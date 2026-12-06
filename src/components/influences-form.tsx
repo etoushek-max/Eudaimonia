@@ -1,6 +1,8 @@
+import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Linking, PanResponder, Pressable, StyleSheet, View } from 'react-native';
 
+import { INFLUENCE_PHOTOS, monogram } from '@/components/influence-photos';
 import { OwnInfluences } from '@/components/own-influences';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Pill, Row } from '@/components/ui';
@@ -10,6 +12,7 @@ import {
   INFLUENCES,
   styleSummary,
   suggestTone,
+  type Influence,
   type Influences,
   type OwnInfluence,
   type Rating,
@@ -18,6 +21,12 @@ import {
 
 const SWIPE = 90;
 const TONE_LABELS: Record<Tone, string> = { gentle: 'Gentle', balanced: 'Balanced', direct: 'Straight-talking' };
+const APPROACH_LABELS: Record<Influence['approach'], string> = {
+  practical: 'Practical',
+  science: 'Science',
+  spiritual: 'Spiritual',
+  philosophical: 'Philosophy',
+};
 
 /** "Make it yours": swipe right on people and ideas you love, left on ones that aren't for you, up if you don't know them. */
 export function InfluencesForm({
@@ -76,6 +85,7 @@ export function InfluencesForm({
     return { pan, rate, responder };
   });
   const card = INFLUENCES[index];
+  const photo = card ? INFLUENCE_PHOTOS[card.id] : undefined;
 
   const back = () => setProgress((p) => ({ ...p, index: Math.max(0, p.index - 1) }));
 
@@ -171,6 +181,36 @@ export function InfluencesForm({
           { backgroundColor: theme.backgroundElement, borderColor: card.colour },
           { transform: [{ translateX: pan.x }, { translateY: pan.y }, { rotate }] },
         ]}>
+        {photo ? (
+          <Image
+            source={photo.source}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition={{ top: '12%', left: '50%' }}
+            accessibilityLabel={`Portrait: ${card.name}`}
+            draggable={false}
+          />
+        ) : (
+          <View
+            style={[
+              StyleSheet.absoluteFill,
+              styles.monogramBg,
+              { backgroundColor: card.colour, experimental_backgroundImage: `linear-gradient(160deg, ${card.colour}, #1F1B16)` },
+            ]}>
+            <ThemedText style={styles.monogram}>{monogram(card.name)}</ThemedText>
+          </View>
+        )}
+        <View style={styles.scrim}>
+          <View style={[styles.tag, { backgroundColor: card.colour }]}>
+            <ThemedText type="small" style={styles.onPhoto}>
+              {card.symbol} {APPROACH_LABELS[card.approach]}
+            </ThemedText>
+          </View>
+          <ThemedText type="subtitle" style={styles.onPhoto}>
+            {card.name}
+          </ThemedText>
+          <ThemedText style={styles.onPhoto}>{card.idea}</ThemedText>
+        </View>
         <Animated.View style={[styles.stamp, styles.stampLove, { opacity: loveHint }]}>
           <ThemedText type="smallBold" style={styles.stampText}>
             LOVE
@@ -181,14 +221,14 @@ export function InfluencesForm({
             NOT FOR ME
           </ThemedText>
         </Animated.View>
-        <View style={[styles.symbolCircle, { backgroundColor: card.colour }]}>
-          <ThemedText style={styles.symbol}>{card.symbol}</ThemedText>
-        </View>
-        <ThemedText type="subtitle" style={styles.center}>
-          {card.name}
-        </ThemedText>
-        <ThemedText style={styles.center}>{card.idea}</ThemedText>
       </Animated.View>
+      {photo ? (
+        <Pressable accessibilityRole="link" onPress={() => Linking.openURL(photo.page)}>
+          <ThemedText type="small" themeColor="textSecondary" style={[styles.center, styles.credit]}>
+            {photo.credit}
+          </ThemedText>
+        </Pressable>
+      ) : null}
 
       <View style={styles.actions}>
         <RoundButton label="✕" caption="Not for me" colour={theme.danger} onPress={() => rate('no')} />
@@ -240,16 +280,27 @@ const styles = StyleSheet.create({
   card: {
     borderWidth: 3,
     borderRadius: Spacing.four,
-    padding: Spacing.four,
-    gap: Spacing.three,
-    alignItems: 'center',
-    minHeight: 280,
-    justifyContent: 'center',
+    overflow: 'hidden',
+    height: 440,
+    width: '100%',
+    maxWidth: 380,
+    alignSelf: 'center',
+    justifyContent: 'flex-end',
     userSelect: 'none',
     cursor: 'grab',
   },
-  symbolCircle: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center' },
-  symbol: { fontSize: 44, lineHeight: 54 },
+  // Dark fade at the bottom so white text reads over any photo.
+  scrim: {
+    padding: Spacing.four,
+    paddingTop: Spacing.six,
+    gap: Spacing.two,
+    experimental_backgroundImage: 'linear-gradient(to bottom, rgba(0,0,0,0), rgba(0,0,0,0.55) 30%, rgba(0,0,0,0.85))',
+  },
+  onPhoto: { color: '#FFFFFF' },
+  tag: { alignSelf: 'flex-start', borderRadius: Spacing.three, paddingHorizontal: Spacing.two, paddingVertical: 2 },
+  monogramBg: { alignItems: 'center', justifyContent: 'center', paddingBottom: 140 },
+  monogram: { color: '#FFFFFF', fontSize: 96, lineHeight: 110, fontWeight: '700', opacity: 0.9 },
+  credit: { fontSize: 11, lineHeight: 14 },
   stamp: { position: 'absolute', top: Spacing.three, borderWidth: 2, borderRadius: Spacing.two, paddingHorizontal: 8 },
   stampLove: { left: Spacing.three, borderColor: '#6E9F7F', backgroundColor: '#6E9F7F' },
   stampNo: { right: Spacing.three, borderColor: '#C4522F', backgroundColor: '#C4522F' },

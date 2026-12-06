@@ -39,7 +39,7 @@ Keep this in a shared note or spreadsheet. One row per day:
 
 1. **Onboarding:** was ~10 minutes enough? Did you get real value at the end (vision, insight, picture, first habits)?
 2. **Daily check-ins:** quick enough? Supportive or naggy?
-3. **The dig:** when you missed a habit, did it help you understand why and re-plan — without shame?
+3. **The regroup:** when you missed a habit, did it help you understand why and re-plan — without shame?
 4. **Tone dial:** did your chosen style feel right? Did you change it?
 5. **Habits:** did you actually do more of what you said you wanted?
 6. **Memory:** did it feel like the coach knew you?

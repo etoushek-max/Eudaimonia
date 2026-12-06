@@ -71,7 +71,7 @@ const APP_CONTEXT = `You are running inside the Eudaimonia prototype app (not a 
 const MODE_NOTES: Record<CoachMode, string> = {
   onboarding:
     'Current mode: Onboarding interview (no Vision Profile exists yet). Open from their life map: briefly reflect their reason for coming and one pattern you notice in the map (e.g. a gap between areas, or what they rated high), then go deep on their focus areas using the playbooks. Skip the "imagine a Tuesday in five years" opener unless the map gives you nothing to work with.',
-  chat: 'Current mode: open conversation. Work out what they need (check-in, dig, weekly review, or chat). If they just updated their life map, reflect on what changed since the previous one: name real progress, and ask about any area that dropped.',
+  chat: 'Current mode: open conversation. Work out what they need (check-in, regroup, weekly review, or chat). If they just updated their life map, reflect on what changed since the previous one: name real progress, and ask about any area that dropped.',
   review:
     'Current mode: Weekly review. Look back at the week (below), then plan the coming week together. Finish by outputting the updated Vision Profile and the Week plan.',
   plan: "Current mode: Planning the coming week. In a few short questions: what's fixed this week (work, travel, family), which days and times suit each habit, and which one-off actions would move their focus areas forward. Plan for real life, not a perfect week — leave slack. Finish by outputting the Week plan (and the Vision Profile only if habit days or times changed).",
@@ -125,7 +125,7 @@ export function provider(): Provider {
 }
 
 const REFUSAL_TEXT =
-  "I can't help with that one here. If you're going through something serious, please reach out to someone you trust or a professional — in the US you can call or text 988 any time.";
+  "I can't help with that one here. If you're going through something serious, please reach out to someone you trust or a professional — in the US or Canada you can call or text 988 any time; elsewhere, find a line at findahelpline.com.";
 
 /** True when a Claude credential is configured for the server (e.g. ANTHROPIC_API_KEY in .env). */
 export function hasCredentials(): boolean {

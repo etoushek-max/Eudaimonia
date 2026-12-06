@@ -7,7 +7,7 @@ export interface HabitStats {
   doneThisWeek: number;
   /** Scheduled days in the last 7 (7 for daily habits). */
   plannedThisWeek: number;
-  /** Two misses in a row, most recent first — time for a gentle dig. */
+  /** Two misses in a row, most recent first — time for a gentle regroup. */
   missedTwice: boolean;
   totalDone: number;
 }
