@@ -5,6 +5,7 @@ import { isPersonal, MAX_OWN_NAME } from '@/lib/influences';
 import { hasCredentials } from '@/server/coach';
 import { identifyInfluence } from '@/server/identify';
 import { requireUser } from '@/server/auth';
+import { OpenAI } from '@/server/openai';
 
 function bad(message: string, status = 400) {
   return Response.json({ error: message }, { status });
@@ -32,9 +33,11 @@ export async function POST(request: Request) {
     return Response.json({ matches: await identifyInfluence(text) });
   } catch (error) {
     const status =
-      error instanceof GeminiError ? error.status : error instanceof Anthropic.APIError ? error.status : undefined;
+      error instanceof GeminiError || error instanceof OpenAI.APIError || error instanceof Anthropic.APIError
+        ? error.status
+        : undefined;
     console.error('Identify error', status, error instanceof Error ? error.message : error);
-    if (status === 429) return bad('The free AI quota is used up for now.', 429);
+    if (status === 429) return bad('The AI is busy or out of quota right now.', 429);
     return bad('Could not look that up right now.', 502);
   }
 }

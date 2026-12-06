@@ -5,6 +5,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { parseCandidate, type Candidate } from '@/lib/influences';
 import { provider } from '@/server/coach';
 import { identifyWithGemini } from '@/server/gemini';
+import { identifyWithOpenAI } from '@/server/openai';
 
 const CLAUDE_MODEL = 'claude-haiku-5-5';
 const MAX_CANDIDATES = 2;
@@ -39,6 +40,7 @@ let claude: Anthropic | null = null;
 
 export async function identifyInfluence(typed: string): Promise<Candidate[]> {
   const user = `The user typed: ${JSON.stringify(typed)}`;
+  if (provider() === 'openai') return parseMatches(await identifyWithOpenAI(IDENTIFY_PROMPT, user));
   if (provider() === 'gemini') return parseMatches(await identifyWithGemini(IDENTIFY_PROMPT, user));
 
   claude ??= new Anthropic();

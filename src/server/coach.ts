@@ -9,6 +9,7 @@ import { lifeMapSummary, playbooksFor, type LifeMap } from '@/lib/life-map';
 import { pulseSummary, type Pulse } from '@/lib/pulse';
 
 import { hasGeminiKey, runGemini } from './gemini';
+import { hasOpenAIKey, runOpenAI } from './openai';
 
 export type CoachMode = 'onboarding' | 'chat' | 'review' | 'plan' | 'checkin';
 export const COACH_MODES: readonly CoachMode[] = ['onboarding', 'chat', 'review', 'plan', 'checkin'];
@@ -115,12 +116,13 @@ function contextBlock(req: CoachRequest): string {
   ].join('\n\n');
 }
 
-export type Provider = 'gemini' | 'claude';
+export type Provider = 'openai' | 'gemini' | 'claude';
 
-/** Gemini (free AI Studio key) while prototyping; Claude when only a Claude key is set. */
+/** COACH_PROVIDER wins; otherwise OpenAI (paid key) if set, then Gemini (free key), then Claude. */
 export function provider(): Provider {
-  if (process.env.COACH_PROVIDER === 'claude') return 'claude';
-  if (process.env.COACH_PROVIDER === 'gemini') return 'gemini';
+  const chosen = process.env.COACH_PROVIDER;
+  if (chosen === 'claude' || chosen === 'gemini' || chosen === 'openai') return chosen;
+  if (hasOpenAIKey()) return 'openai';
   return hasGeminiKey() ? 'gemini' : 'claude';
 }
 
@@ -129,6 +131,7 @@ const REFUSAL_TEXT =
 
 /** True when a Claude credential is configured for the server (e.g. ANTHROPIC_API_KEY in .env). */
 export function hasCredentials(): boolean {
+  if (provider() === 'openai') return hasOpenAIKey();
   if (provider() === 'gemini') return hasGeminiKey();
   return Boolean(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN || process.env.ANTHROPIC_PROFILE);
 }
@@ -143,10 +146,14 @@ function getClient(): Anthropic {
 export async function runCoach(req: CoachRequest): Promise<CoachResult> {
   const deep = req.mode !== 'checkin';
 
-  if (provider() === 'gemini') {
+  if (provider() !== 'claude') {
+    // Stable content first so the provider's automatic prompt caching can reuse it.
     const system = [coachInstructions(), APP_CONTEXT, playbooks(req.lifeMap), contextBlock(req)].join('\n\n');
-    const r = await runGemini({ deep, system, messages: req.messages });
-    if (!r.blocked && !r.text) throw new Error(`Gemini (${r.model}) returned an empty reply.`);
+    const r =
+      provider() === 'openai'
+        ? await runOpenAI({ deep, system, messages: req.messages })
+        : await runGemini({ deep, system, messages: req.messages });
+    if (!r.blocked && !r.text) throw new Error(`${r.model} returned an empty reply.`);
     const text = r.blocked ? REFUSAL_TEXT : r.text;
     return { content: text, text, model: r.model };
   }

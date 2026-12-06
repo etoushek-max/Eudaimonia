@@ -1,7 +1,8 @@
 import { ApiError } from '@google/genai';
 
-import { hasGeminiKey, transcribe } from '@/server/gemini';
 import { requireUser } from '@/server/auth';
+import { hasGeminiKey, transcribe } from '@/server/gemini';
+import { canTranscribeWithOpenAI, OpenAI, transcribeWithOpenAI } from '@/server/openai';
 
 // Voice notes up to ~5 minutes of 16 kHz mono WAV (base64 adds a third).
 const MAX_BASE64 = 14_000_000;
@@ -25,16 +26,22 @@ export async function POST(request: Request) {
   if (typeof body.audio !== 'string' || body.audio.length === 0) return bad('No audio.');
   if (body.audio.length > MAX_BASE64) return bad('Voice note too long — keep it under 5 minutes.');
   if (!/^[A-Za-z0-9+/]+=*$/.test(body.audio)) return bad('Audio must be base64.');
-  if (!hasGeminiKey()) {
-    return bad('Voice input needs GEMINI_API_KEY in .env for now. You can still type, or use your keyboard’s mic.', 503);
+
+  // OpenAI first; Gemini for formats OpenAI doesn't take (raw AAC from older Android builds) or without an OpenAI key.
+  const useOpenAI = canTranscribeWithOpenAI(body.mimeType);
+  if (!useOpenAI && !hasGeminiKey()) {
+    return bad('Voice input needs OPENAI_API_KEY in .env. You can still type, or use your keyboard’s mic.', 503);
   }
 
   try {
-    return Response.json({ text: await transcribe(body.audio, body.mimeType) });
+    const text = useOpenAI
+      ? await transcribeWithOpenAI(body.audio, body.mimeType)
+      : await transcribe(body.audio, body.mimeType);
+    return Response.json({ text });
   } catch (error) {
-    if (error instanceof ApiError) {
-      console.error(`Gemini transcription error ${error.status}:`, error.message);
-      if (error.status === 429) return bad('The free AI quota is used up for now. Try typing instead.', 429);
+    if (error instanceof OpenAI.APIError || error instanceof ApiError) {
+      console.error(`Transcription error ${error.status}:`, error.message);
+      if (error.status === 429) return bad('Voice is busy or out of quota right now. Try typing instead.', 429);
       if (error.status === 503) return bad('Voice is busy right now. Try again in a moment.', 503);
       return bad('Could not transcribe that. Try again, or type instead.', 502);
     }

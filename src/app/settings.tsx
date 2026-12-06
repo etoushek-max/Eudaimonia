@@ -179,7 +179,7 @@ export default function SettingsScreen() {
             <ThemedText type="small" themeColor="textSecondary">
               Signed in as {auth.session.user.email}. {SYNC_LABEL[sync]} Your data is kept on this device and in your
               private account, so it follows you to any device. Your conversations and voice notes are sent to an AI
-              model (Google Gemini for now) to generate the coach’s replies.
+              model (OpenAI’s GPT-5 mini) to generate the coach’s replies.
             </ThemedText>
             <Row>
               <Button label="Sign out" kind="secondary" small onPress={signOut} />
@@ -188,7 +188,7 @@ export default function SettingsScreen() {
         ) : (
           <ThemedText type="small" themeColor="textSecondary">
             In this prototype everything is stored only on this device. Your conversations and voice notes are sent to
-            an AI model (Google Gemini for now) to generate the coach’s replies.
+            an AI model (OpenAI’s GPT-5 mini) to generate the coach’s replies.
           </ThemedText>
         )}
         <Row>

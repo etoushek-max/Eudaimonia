@@ -7,6 +7,7 @@ import { parseLifeMap } from '@/lib/life-map';
 import { parsePulse, type Pulse } from '@/lib/pulse';
 import { COACH_MODES, hasCredentials, runCoach, type CoachMode, type CoachRequest } from '@/server/coach';
 import { requireUser } from '@/server/auth';
+import { OpenAI } from '@/server/openai';
 
 const MAX_MESSAGES = 300;
 const MAX_TEXT = 20_000;
@@ -77,7 +78,7 @@ export async function POST(request: Request) {
   if (typeof req === 'string') return bad(req);
   if (!hasCredentials()) {
     return bad(
-      'The server has no AI key yet. Add GEMINI_API_KEY (or ANTHROPIC_API_KEY) to the .env file and restart the server.',
+      'The server has no AI key yet. Add OPENAI_API_KEY (or GEMINI_API_KEY / ANTHROPIC_API_KEY) to the .env file and restart the server.',
       503,
     );
   }
@@ -85,6 +86,19 @@ export async function POST(request: Request) {
   try {
     return Response.json(await runCoach(req));
   } catch (error) {
+    if (error instanceof OpenAI.APIError) {
+      console.error(`OpenAI API error ${error.status}:`, error.message);
+      if (error.status === 401) return bad('The OpenAI API key is not valid. Check OPENAI_API_KEY in .env and restart.', 500);
+      if (error.status === 429) {
+        return /quota|billing/i.test(error.message)
+          ? bad('The OpenAI account is out of credit. Add billing at platform.openai.com.', 429)
+          : bad('The coach is busy right now. Try again in a minute.', 429);
+      }
+      if (error.status === 400 || error.status === 404) {
+        return bad('The coach could not process this conversation. Try starting a new one.', 400);
+      }
+      return bad('The coach is unavailable right now. Try again shortly.', 502);
+    }
     if (error instanceof GeminiError) {
       console.error(`Gemini API error ${error.status}:`, error.message);
       if (error.status === 429) return bad('The free AI quota is used up for now. Try again in a minute (or tomorrow).', 429);
