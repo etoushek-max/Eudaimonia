@@ -3,22 +3,20 @@ import { Pressable, View, StyleSheet } from 'react-native';
 
 import { Colors, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { HOME } from '@/lib/routes';
-import { isSetupComplete } from '@/lib/setup';
-import { useStore } from '@/state/store';
 
 import { SettingsButton } from './settings-button';
+import { TabTour } from './tab-tour';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
 export default function AppTabs() {
-  const setupDone = isSetupComplete(useStore().data);
   return (
     <Tabs>
       <TabSlot style={{ height: '100%' }} />
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="index" href={HOME} asChild>
-            <TabButton>{setupDone ? 'Today' : 'Setup'}</TabButton>
+            <TabButton>Today</TabButton>
           </TabTrigger>
           <TabTrigger name="week" href="/week" asChild>
             <TabButton>Week</TabButton>
@@ -34,6 +32,7 @@ export default function AppTabs() {
           </TabTrigger>
         </CustomTabList>
       </TabList>
+      <TabTour bottom={16} />
     </Tabs>
   );
 }

@@ -6,6 +6,7 @@ import { parseInfluences } from '@/lib/influences';
 import { parseLifeMap } from '@/lib/life-map';
 import { parsePulse, type Pulse } from '@/lib/pulse';
 import { COACH_MODES, hasCredentials, runCoach, type CoachMode, type CoachRequest } from '@/server/coach';
+import { requireUser } from '@/server/auth';
 
 const MAX_MESSAGES = 300;
 const MAX_TEXT = 20_000;
@@ -64,6 +65,8 @@ function parse(body: unknown): CoachRequest | string {
 }
 
 export async function POST(request: Request) {
+  const caller = await requireUser(request);
+  if (caller instanceof Response) return caller;
   let body: unknown;
   try {
     body = await request.json();

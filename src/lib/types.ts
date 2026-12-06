@@ -55,6 +55,8 @@ export interface AppData {
   influences: Influences | null;
   /** Agreement to the terms on the welcome screen; null until they agree. */
   consent: Consent | null;
+  /** When Theo's tour of the tabs was finished or skipped; null shows it (after setup). */
+  tourDoneAt: string | null;
 }
 
 export const EMPTY_DATA: AppData = {
@@ -70,4 +72,5 @@ export const EMPTY_DATA: AppData = {
   plan: [],
   influences: null,
   consent: null,
+  tourDoneAt: null,
 };

@@ -1,6 +1,7 @@
 import { ApiError } from '@google/genai';
 
 import { hasGeminiKey, transcribe } from '@/server/gemini';
+import { requireUser } from '@/server/auth';
 
 // Voice notes up to ~5 minutes of 16 kHz mono WAV (base64 adds a third).
 const MAX_BASE64 = 14_000_000;
@@ -11,6 +12,8 @@ function bad(message: string, status = 400) {
 }
 
 export async function POST(request: Request) {
+  const caller = await requireUser(request);
+  if (caller instanceof Response) return caller;
   let body: { audio?: unknown; mimeType?: unknown };
   try {
     body = await request.json();

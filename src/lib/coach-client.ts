@@ -3,6 +3,7 @@ import { prettyDate } from './dates';
 import type { Influences } from './influences';
 import type { LifeMap } from './life-map';
 import type { Pulse } from './pulse';
+import { authHeader } from './supabase';
 import type { ChatMessage } from './types';
 
 export type CoachMode = 'onboarding' | 'chat' | 'review' | 'plan' | 'checkin';
@@ -32,7 +33,7 @@ export async function askCoach(args: {
 }): Promise<CoachReply> {
   const res = await fetch('/api/coach', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify({ ...args, today: prettyDate() }),
   });
   const json = (await res.json().catch(() => ({}))) as { error?: string; content?: Content; text?: string };

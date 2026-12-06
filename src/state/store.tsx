@@ -32,10 +32,25 @@ interface Store {
   removePlanItem: (id: string) => void;
   /** Records that they agreed to the current terms on the welcome screen. */
   agreeToTerms: () => void;
+  /** Theo's tour of the tabs: mark it done, or show it again. */
+  setTourDone: (done: boolean) => void;
   resetAll: () => void;
+  /** Replace everything (used when the account's data is merged in at sign-in). */
+  replaceData: (data: AppData) => void;
 }
 
 const StoreContext = createContext<Store | null>(null);
+
+/** Saved data (from this device or the account) -> app data, dropping anything malformed. */
+function cleanData(saved: Partial<AppData>): AppData {
+  return {
+    ...EMPTY_DATA,
+    ...saved,
+    consent: parseConsent(saved.consent),
+    areaDetails: Array.isArray(saved.areaDetails) ? saved.areaDetails.flatMap((d) => parseAreaDetail(d) ?? []) : [],
+    pulses: Array.isArray(saved.pulses) ? saved.pulses.flatMap((p) => parsePulse(p) ?? []) : [],
+  };
+}
 
 const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -48,16 +63,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(STORAGE_KEY)
       .then((raw) => {
         if (!raw) return;
-        const saved = JSON.parse(raw) as Partial<AppData>;
-        setData({
-          ...EMPTY_DATA,
-          ...saved,
-          consent: parseConsent(saved.consent),
-          areaDetails: Array.isArray(saved.areaDetails)
-            ? saved.areaDetails.flatMap((d) => parseAreaDetail(d) ?? [])
-            : [],
-          pulses: Array.isArray(saved.pulses) ? saved.pulses.flatMap((p) => parsePulse(p) ?? []) : [],
-        });
+        setData(cleanData(JSON.parse(raw) as Partial<AppData>));
       })
       .catch((e) => console.warn('Could not load saved data', e))
       .finally(() => {
@@ -160,7 +166,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     [],
   );
   const agreeToTerms = useCallback(() => setData((d) => ({ ...d, consent: newConsent() })), []);
+  const setTourDone = useCallback(
+    (done: boolean) => setData((d) => ({ ...d, tourDoneAt: done ? new Date().toISOString() : null })),
+    [],
+  );
   const resetAll = useCallback(() => setData(EMPTY_DATA), []);
+  const replaceData = useCallback((next: AppData) => setData(cleanData(next)), []);
 
   const value = useMemo(
     () => ({
@@ -181,7 +192,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       togglePlanItem,
       removePlanItem,
       agreeToTerms,
+      setTourDone,
       resetAll,
+      replaceData,
     }),
     [
       data,
@@ -201,7 +214,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       togglePlanItem,
       removePlanItem,
       agreeToTerms,
+      setTourDone,
       resetAll,
+      replaceData,
     ],
   );
 

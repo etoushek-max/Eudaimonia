@@ -2,7 +2,6 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, Switch, TextInput, View } from 'react-native';
 
-import { SetupScreen } from '@/components/setup-screen';
 import { ThemedText } from '@/components/themed-text';
 import { TodayObjectives } from '@/components/today-objectives';
 import { ZoomInPrompt } from '@/components/zoom-in';
@@ -12,7 +11,6 @@ import { useTheme } from '@/hooks/use-theme';
 import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey, prettyDate } from '@/lib/dates';
 import { habitStats } from '@/lib/progress';
-import { isSetupComplete } from '@/lib/setup';
 import { AREAS, type Area, type Habit } from '@/lib/types';
 import { DAY_SHORT, daysLabel, isScheduled, WEEK_ORDER } from '@/lib/week';
 import { useStore } from '@/state/store';
@@ -23,8 +21,6 @@ export default function TodayScreen() {
   const today = dateKey();
 
   if (!loaded) return <Screen>{null}</Screen>;
-  // Until the first session is done, this tab is "Setup".
-  if (!isSetupComplete(data)) return <SetupScreen />;
 
   const openCheckin = () => router.navigate({ pathname: '/coach', params: { tab: 'checkin' } });
 

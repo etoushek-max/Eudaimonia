@@ -9,13 +9,18 @@ import {
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+import { ActivityIndicator, View } from 'react-native';
 
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { DialogHost } from '@/components/dialog';
+import { SignIn } from '@/components/sign-in';
 import { Welcome } from '@/components/welcome';
 import { BodyFont, Colors } from '@/constants/theme';
 import { hasAgreed } from '@/lib/consent';
+import { isSetupComplete } from '@/lib/setup';
+import { AuthProvider, useAuth } from '@/state/auth';
 import { StoreProvider, useStore } from '@/state/store';
+import { SyncBridge, useSyncStatus } from '@/state/sync';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -52,20 +57,37 @@ export default function TabLayout() {
 
   return (
     <ThemeProvider value={navTheme}>
-      <StoreProvider>
-        <AnimatedSplashOverlay />
-        <Main />
-        <DialogHost />
-      </StoreProvider>
+      <AuthProvider>
+        <StoreProvider>
+          <SyncBridge />
+          <AnimatedSplashOverlay />
+          <Main />
+          <DialogHost />
+        </StoreProvider>
+      </AuthProvider>
     </ThemeProvider>
   );
 }
 
-/** First run (or new terms): the welcome screen. After agreeing: the tabs, with Settings pushed on top. */
+/**
+ * First run (or new terms): the welcome screen. Then onboarding (life map, make it yours, sign in when
+ * accounts are on, first session) until setup is done; after that the tabs, with Settings pushed on top.
+ */
 function Main() {
   const { data, loaded } = useStore();
-  if (!loaded) return null;
+  const auth = useAuth();
+  const sync = useSyncStatus();
+  if (!loaded || !auth.ready) return null;
   if (!hasAgreed(data.consent)) return <Welcome />;
+  // New people sign in during onboarding (after Theo's intro). Someone signed out after setup signs in here.
+  if (auth.enabled && !auth.session && isSetupComplete(data)) return <SignIn returning />;
+  if (auth.session && (sync === 'off' || sync === 'loading')) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.light.background }}>
+        <ActivityIndicator color={Colors.light.accent} accessibilityLabel="Loading your account" />
+      </View>
+    );
+  }
   return (
     <Stack
       screenOptions={{
@@ -76,6 +98,7 @@ function Main() {
         contentStyle: { backgroundColor: Colors.light.background },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+      <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="zoom" options={{ title: 'Zoom in' }} />
     </Stack>

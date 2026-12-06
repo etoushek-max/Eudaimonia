@@ -4,6 +4,7 @@ import { ApiError as GeminiError } from '@google/genai';
 import { isPersonal, MAX_OWN_NAME } from '@/lib/influences';
 import { hasCredentials } from '@/server/coach';
 import { identifyInfluence } from '@/server/identify';
+import { requireUser } from '@/server/auth';
 
 function bad(message: string, status = 400) {
   return Response.json({ error: message }, { status });
@@ -11,6 +12,8 @@ function bad(message: string, status = 400) {
 
 /** POST { text } → { matches: Candidate[] } — identify an influence the user typed. */
 export async function POST(request: Request) {
+  const caller = await requireUser(request);
+  if (caller instanceof Response) return caller;
   let body: { text?: unknown };
   try {
     body = await request.json();

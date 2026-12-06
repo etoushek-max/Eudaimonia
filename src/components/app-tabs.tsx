@@ -3,35 +3,25 @@ import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { SettingsButton } from "@/components/settings-button";
+import { TabTour } from "@/components/tab-tour";
 
 import { Colors } from "@/constants/theme";
-import { isSetupComplete } from "@/lib/setup";
-import { useStore } from "@/state/store";
 
 export default function AppTabs() {
   const colors = Colors.light;
-  const setupDone = isSetupComplete(useStore().data);
   const insets = useSafeAreaInsets();
 
   return (
     <View style={styles.fill}>
       <NativeTabs
-        // Rebuilt once when setup completes, so the first tab switches from Setup to Today.
-        key={setupDone ? "today" : "setup"}
         backgroundColor={colors.background}
         indicatorColor={colors.backgroundSelected}
         tintColor={colors.accent}
         labelStyle={{ selected: { color: colors.accent } }}
       >
         <NativeTabs.Trigger name="index">
-          <NativeTabs.Trigger.Label>
-            {setupDone ? "Today" : "Setup"}
-          </NativeTabs.Trigger.Label>
-          {setupDone ? (
-            <NativeTabs.Trigger.Icon sf="sun.max" md="today" />
-          ) : (
-            <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
-          )}
+          <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
+          <NativeTabs.Trigger.Icon sf="sun.max" md="today" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="week">
           <NativeTabs.Trigger.Label>Week</NativeTabs.Trigger.Label>
@@ -57,6 +47,8 @@ export default function AppTabs() {
       <View style={[styles.gear, { top: insets.top + 8 }]}>
         <SettingsButton size={40} />
       </View>
+      {/* Theo's tour of the tabs, once, right after the first session. */}
+      <TabTour bottom={insets.bottom + 64} />
     </View>
   );
 }

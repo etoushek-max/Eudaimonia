@@ -10,12 +10,45 @@ import { AreaBreakdowns } from '@/components/zoom-in';
 import { CRISIS_DIRECTORY_URL, TERMS_URL } from '@/lib/consent';
 import { INFLUENCES, styleSummary } from '@/lib/influences';
 import { HOME } from '@/lib/routes';
+import { useAuth } from '@/state/auth';
 import { useStore } from '@/state/store';
+import { flushSync, stopSyncForSignOut, useSyncStatus, type SyncStatus } from '@/state/sync';
+
+const SYNC_LABEL: Record<SyncStatus, string> = {
+  off: '',
+  loading: 'Loading…',
+  saving: 'Saving…',
+  saved: 'Everything is saved.',
+  offline: 'Offline: changes are kept here and saved when you’re back online.',
+};
 
 const TONE_NAMES = { gentle: 'Gentle', balanced: 'Balanced', direct: 'Straight-talking' } as const;
 
 export default function SettingsScreen() {
-  const { data, loaded, resetAll } = useStore();
+  const { data, loaded, resetAll, setTourDone } = useStore();
+  const auth = useAuth();
+  const sync = useSyncStatus();
+
+  // Save anything waiting, then sign out and clear this device (the account keeps everything).
+  const signOut = async () => {
+    const userId = auth.session?.user.id;
+    if (!userId) return;
+    const finish = async () => {
+      await stopSyncForSignOut(userId);
+      await auth.signOut();
+      router.navigate(HOME);
+      resetAll();
+    };
+    if (await flushSync()) {
+      confirm('Sign out?', 'Your data stays safe in your account and is removed from this device.', () => void finish());
+    } else {
+      confirm(
+        'Sign out without saving?',
+        'Some recent changes haven’t reached your account yet (you may be offline). If you sign out now, they will be lost.',
+        () => void finish(),
+      );
+    }
+  };
   if (!loaded) return <Screen underHeader>{null}</Screen>;
   const latest = data.lifeMaps.at(-1);
   const previous = data.lifeMaps.at(-2);
@@ -122,11 +155,42 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
-        <ThemedText type="smallBold">Your data</ThemedText>
+        <ThemedText type="smallBold">Find your way around</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          In this prototype everything is stored only on this device. Your conversations and voice notes are sent to an
-          AI model (Google Gemini for now) to generate the coach’s replies.
+          Theo walks you through each tab again.
         </ThemedText>
+        <Row>
+          <Button
+            label="Show me around again"
+            kind="secondary"
+            small
+            onPress={() => {
+              setTourDone(false);
+              router.navigate(HOME);
+            }}
+          />
+        </Row>
+      </Card>
+
+      <Card>
+        <ThemedText type="smallBold">Your data</ThemedText>
+        {auth.session ? (
+          <>
+            <ThemedText type="small" themeColor="textSecondary">
+              Signed in as {auth.session.user.email}. {SYNC_LABEL[sync]} Your data is kept on this device and in your
+              private account, so it follows you to any device. Your conversations and voice notes are sent to an AI
+              model (Google Gemini for now) to generate the coach’s replies.
+            </ThemedText>
+            <Row>
+              <Button label="Sign out" kind="secondary" small onPress={signOut} />
+            </Row>
+          </>
+        ) : (
+          <ThemedText type="small" themeColor="textSecondary">
+            In this prototype everything is stored only on this device. Your conversations and voice notes are sent to
+            an AI model (Google Gemini for now) to generate the coach’s replies.
+          </ThemedText>
+        )}
         <Row>
           <Button
             label="Delete all my data"
@@ -135,7 +199,9 @@ export default function SettingsScreen() {
             onPress={() =>
               confirm(
                 'Delete everything?',
-                'Your vision, habits, history and conversations will be permanently deleted from this device.',
+                auth.session
+                  ? 'Your vision, habits, history and conversations will be permanently deleted from this device and from your account. This can’t be undone.'
+                  : 'Your vision, habits, history and conversations will be permanently deleted from this device.',
                 () => {
                   // Start over at Setup once they agree to the terms again.
                   router.navigate(HOME);

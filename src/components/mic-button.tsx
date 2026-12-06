@@ -6,6 +6,7 @@ import { ThemedText } from '@/components/themed-text';
 import { notify } from '@/components/ui';
 import { Colors } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { authHeader } from '@/lib/supabase';
 import { readRecording, RECORDING_OPTIONS } from '@/lib/voice';
 
 const MAX_MS = 5 * 60 * 1000;
@@ -14,7 +15,7 @@ async function transcribeAudio(uri: string): Promise<string> {
   const body = await readRecording(uri);
   const res = await fetch('/api/transcribe', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
     body: JSON.stringify(body),
   });
   const json = (await res.json().catch(() => ({}))) as { text?: string; error?: string };

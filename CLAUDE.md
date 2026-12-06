@@ -6,9 +6,9 @@ Product spec: [docs/product-spec.md](docs/product-spec.md) — read it before pr
 
 ## Status
 
-- Prototype app built: Expo (React Native, SDK 58, Expo Router). The AI is called only from the server route `src/app/api/coach+api.ts` → `src/server/coach.ts` (API key in `.env`, never in app code). For now it uses a free Gemini key (`src/server/gemini.ts`); Claude is used when only `ANTHROPIC_API_KEY` is set. Data is on-device (AsyncStorage). How to run: [docs/running-the-app.md](docs/running-the-app.md).
+- Prototype app built: Expo (React Native, SDK 58, Expo Router). The AI is called only from the server route `src/app/api/coach+api.ts` → `src/server/coach.ts` (API key in `.env`, never in app code). For now it uses a free Gemini key (`src/server/gemini.ts`); Claude is used when only `ANTHROPIC_API_KEY` is set. Data is on-device (AsyncStorage); with Supabase set in `.env`, users sign in by email code and their data syncs to their account (schema: `supabase/migrations/`, setup: [docs/running-the-app.md](docs/running-the-app.md)). How to run: [docs/running-the-app.md](docs/running-the-app.md).
 - Before writing Expo code, follow [AGENTS.md](AGENTS.md) (check versioned Expo docs; use `npx expo install`).
-- Tests: `npx tsx tests/profile.test.ts`, `npx tsx tests/life-map.test.ts`, `npx tsx tests/week.test.ts`, `npx tsx tests/influences.test.ts`, `npx tsx tests/consent.test.ts`, `npx tsx tests/setup.test.ts`, `npx tsx tests/area-detail.test.ts`, `npx tsx tests/choices.test.ts` and `npx tsx tests/pulse.test.ts`. Typecheck: `npx tsc --noEmit`. Lint: `npx expo lint`.
+- Tests: `npx tsx tests/profile.test.ts`, `npx tsx tests/life-map.test.ts`, `npx tsx tests/week.test.ts`, `npx tsx tests/influences.test.ts`, `npx tsx tests/consent.test.ts`, `npx tsx tests/setup.test.ts`, `npx tsx tests/area-detail.test.ts`, `npx tsx tests/choices.test.ts`, `npx tsx tests/pulse.test.ts`, `npx tsx tests/sync.test.ts` and `npx tsx tests/auth-url.test.ts`. Typecheck: `npx tsc --noEmit`. Lint: `npx expo lint`.
 - Coach prototype: instructions in [src/coach/coach-instructions.md](src/coach/coach-instructions.md), two-week test plan in [docs/prototype-guide.md](docs/prototype-guide.md). Keep the instructions and area playbooks (`src/coach/playbooks/`) in sync with the spec's coaching rules (scope, safety, tone) and its Area playbooks table.
 
 ## Conventions
