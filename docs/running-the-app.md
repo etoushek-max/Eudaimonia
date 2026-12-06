@@ -35,6 +35,19 @@ npx expo start
 
 Restart the server after changing `.env`.
 
+## Hosted server and TestFlight
+
+- **AI server:** the API routes run on EAS Hosting at https://eudaimonia.expo.app (project `@ethantoushek/eudaimonia`). Built apps call it (`origin` in the `expo-router` plugin in `app.json`); Expo Go and the browser still use your local server. Its keys are EAS environment variables (`production`): `OPENAI_API_KEY` (sensitive), `EXPO_PUBLIC_SUPABASE_URL`, `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Deployments are fixed once made, so after changing server code or a variable, redeploy:
+  ```powershell
+  npx expo export --platform web
+  npx eas-cli@latest deploy --prod --environment production
+  ```
+- **iPhone build to TestFlight** (bundle ID `com.ethantoushek.eudaimonia`; build numbers go up automatically):
+  ```powershell
+  npx eas-cli@latest build --platform ios --profile production --auto-submit
+  ```
+  It asks for your Apple ID the first time and manages certificates itself. After about 20 minutes of building and a few more of Apple processing, the build appears in TestFlight.
+
 ## How it fits together
 
 | Part | File | What it does |
