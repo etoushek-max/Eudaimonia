@@ -38,7 +38,7 @@ Life areas (long-term roadmap):
 
 **Approach:** full meta coach from day one, but only one or two area coaches go deep.
 
-- **Discovery covers every area — assess everything, coach a few.** The life map (below) asks about all 11 areas, so the coach knows the whole person and where help is wanted, even in areas it doesn't coach yet. The onboarding conversation then produces a written personal vision.
+- **Discovery starts from what they care about — show everything, coach a few.** The life map (below) shows all 11 areas and lets them add their own; they keep the ones that matter, so the coach knows the whole person (including what they left out) and where help is wanted, even in areas it doesn't coach yet. The onboarding conversation then produces a written personal vision.
 - **Deep coaching at launch:** **Body**, **Time & attention**, and **Relationships** (habits model — see below). These get habits, check-ins, tracking and accountability.
 - **Relationships scope:** relationship *habits* are in (call a friend weekly, host a dinner, family time). Relationship *counseling* is out (breakups, conflict mediation, abuse → referral to human professionals and crisis lines).
 - **Other areas:** the coach can discuss them generally; full coaching marked "coming soon."
@@ -46,7 +46,7 @@ Life areas (long-term roadmap):
 
 ### MVP features
 
-- **Life map first** (see below): a visual, 2-minute start before any chat — rate each life area, pick where you want change, say why now
+- **Life map first** (see below): a visual, 2-minute start before any chat, guided by a philosopher character — choose the areas you care about, mark how close each is to your potential, pick the one that would make the biggest difference, say why now
 - Onboarding interview → personal vision document (editable) + vision picture (see below)
   - **Adaptive, like a first session with a therapist or coach** — not a static intake form. The AI follows a guide of life areas to cover, but asks follow-up questions based on each answer to dig deeper.
   - **Voice answers (no video).** Each turn, the user can type or tap the in-app mic to record their answer; it's transcribed and they can correct the text before sending. Questions can optionally be read aloud. Turn-based, not live conversation.
@@ -84,11 +84,14 @@ Feedback from the first prototype test (David, 2026-11-25): onboarding felt like
 
 The visual first step of onboarding, based on the coaching "Wheel of Life" and the domains of the Harvard Human Flourishing measure (VanderWeele).
 
-1. **Rate every area 1–10** for how satisfied they are now. A wheel fills in as they tap, so they see their life at a glance.
-2. **Pick up to 3 areas** where they most want change.
-3. **"What made you download Eudaimonia today?"** — the real reason they're here, in their words. On a retake this becomes **"What keeps you coming back to this work?"**, shown with their previous answer, so the coach can see how their reason is shifting.
+**Guide (2026-12-06):** an original character, Theo, an old Greek philosopher with a laurel wreath, walks them through it in speech bubbles beside the steps. He reacts to each choice in a line (e.g. Relationships: "Aristotle thought friendship was one of the greatest goods"), never lectures, and only appears in the life map. His lines are in `src/lib/guide.ts`. He is not the coach and never claims to be a real philosopher.
 
-The coach receives the map and opens the first session from it (reflecting one pattern, then going deep on their chosen areas) instead of asking generic questions. Areas we don't coach yet are still known, so the coach can keep them in view or point to other help.
+1. **Choose the areas you care about.** Tap any of the 11 areas (at least 3), and add up to 3 of your own ("Being a dad", "Music"). The wheel grows a wedge for each one.
+2. **Mark how far from your potential you are.** One area at a time: "If 10 is you at your best, where are you now?" The wedge fills to their mark; the light beyond it, out to a dotted edge (their full potential), is their **room for growth** (10 − score).
+3. **"Which one would make the biggest difference in your life to improve?"** They pick one; it becomes their focus area. (Older maps may have up to 3.)
+4. **"What brought you here today?"** — the real reason they're here, in their words. Theo adds: "I will use this to give you the most personalised coaching I can." On a retake this becomes **"What keeps you coming back to this work?"**, shown with their previous answer, so the coach can see how their reason is shifting.
+
+The coach receives the map and opens the first session from it (reflecting one pattern, then going deep on their chosen areas) instead of asking generic questions. It also sees the areas they *didn't* choose and their own areas. Areas we don't coach yet are still known, so the coach can keep them in view or point to other help.
 
 **Zoom in (area breakdowns, 2026-11-26):** an area's single score hides its parts. Body at 6 might be sleep 1, eating 10, movement 4, energy 1. So each coached area can be broken down, *just in time* rather than during setup:
 
@@ -271,6 +274,7 @@ Drawn from established research and philosophy:
 - 2026-11-25 — "Not just a chatbot" principle, visual life map onboarding (assess all areas, coach a few) and evidence-based area playbooks adopted (David's prototype feedback).
 
 - 2026-11-26 — Coach instructions v0.2: Ryff lens, self-determination theory section, flourishing pulse (tap card, every two weeks), safety check before habits, habit growth paths (Next step column), Relationships widened to community and groups (stored name unchanged). Research summary in docs/research-basis.md.
+- 2026-12-06 — Personal life map: choose the areas you care about (plus up to 3 of your own), then mark how close each is to your potential, so the wheel shows room for growth, then pick the one area that would make the biggest difference; Theo asks why they came and says he'll use it to personalise their coaching; guided by Theo, an original philosopher character. Replaces rating all 11 areas for satisfaction (older maps still read as satisfaction).
 - 2026-11-25 — "Make it yours": influences swipe cards after the life map, coaching tone, and coach rules (credit ideas, never impersonate, influences frame but don't override, faith follows the user's lead) adopted (David's idea).
 
 ## Open decisions

@@ -53,7 +53,7 @@ const APP_CONTEXT = `You are running inside the Eudaimonia prototype app (not a 
 - In "## Vision picture", use one line per area: "- <Area>: <scene>".
 - The app gives you today's habit log below. It is the source of truth: don't ask about habits already logged — respond to them.
 - The user may answer by voice dictation; ignore obvious transcription errors.
-- The user starts in the app's visual life map: they rate every life area 1–10, pick up to 3 focus areas, and say why they downloaded the app (on a retake: what keeps them coming back, next to their earlier answer — notice if their reason has shifted). You get the map below. Never ask them to rate areas again or list the areas back to them; use it.
+- The user starts in the app's visual life map, guided by an onboarding character (Theo, a friendly philosopher; he is not you, so don't speak as him): they choose the life areas they care about (they may add their own, marked [their own area]), mark each 1–10 where 10 is their full potential (10 minus the score is their room for growth; older maps are satisfaction scores instead), pick the one area that would make the biggest difference to improve (its focus area; older maps may have up to 3), and say why they downloaded the app (on a retake: what keeps them coming back, next to their earlier answer — notice if their reason has shifted). You get the map below. Never ask them to rate areas again or list the areas back to them; use it.
 - After setup the app offers a "zoom in" on each focus area: they rate its parts 1–10 (e.g. Body → Sleep, Eating, Movement, Strength, Energy, Body image, Health & pain), may add parts of their own, and pick the part that matters most. You get these as area breakdowns below. Use them:
   - Never ask them to rate the parts again; use the numbers.
   - Their overall area score is their gut rating. If it differs from the parts (e.g. Body 6 but sleep and energy at 1), name the gap briefly — it is useful, not an error.
@@ -70,7 +70,7 @@ const APP_CONTEXT = `You are running inside the Eudaimonia prototype app (not a 
 
 const MODE_NOTES: Record<CoachMode, string> = {
   onboarding:
-    'Current mode: Onboarding interview (no Vision Profile exists yet). Open from their life map: briefly reflect their reason for coming and one pattern you notice in the map (e.g. a gap between areas, or what they rated high), then go deep on their focus areas using the playbooks. Skip the "imagine a Tuesday in five years" opener unless the map gives you nothing to work with.',
+    'Current mode: Onboarding interview (no Vision Profile exists yet). Open from their life map: briefly reflect their reason for coming and one pattern you notice in the map (e.g. where their room for growth is biggest, what they rated close to their potential, an area of their own, or something they left out), then go deep on their focus areas using the playbooks. Skip the "imagine a Tuesday in five years" opener unless the map gives you nothing to work with.',
   chat: 'Current mode: open conversation. Work out what they need (check-in, regroup, weekly review, or chat). If they just updated their life map, reflect on what changed since the previous one: name real progress, and ask about any area that dropped.',
   review:
     'Current mode: Weekly review. Look back at the week (below), then plan the coming week together. Finish by outputting the updated Vision Profile and the Week plan.',

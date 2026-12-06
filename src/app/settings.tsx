@@ -19,6 +19,8 @@ export default function SettingsScreen() {
   if (!loaded) return <Screen underHeader>{null}</Screen>;
   const latest = data.lifeMaps.at(-1);
   const previous = data.lifeMaps.at(-2);
+  // Only draw the last map as an outline if it measured the same thing (potential vs. older satisfaction maps).
+  const comparable = previous && (previous.scale ?? 'satisfaction') === (latest?.scale ?? 'satisfaction') ? previous : undefined;
 
   const openTerms = () => {
     if (TERMS_URL) Linking.openURL(TERMS_URL);
@@ -32,12 +34,12 @@ export default function SettingsScreen() {
         {latest ? (
           <>
             <View style={{ alignItems: 'center' }}>
-              <LifeMapWheel scores={latest.scores} focus={latest.focus} previous={previous?.scores} />
+              <LifeMapWheel scores={latest.scores} focus={latest.focus} previous={comparable?.scores} />
             </View>
             <ThemedText type="small" themeColor="textSecondary">
               Taken {new Date(latest.takenAt).toLocaleDateString()}
-              {previous ? ` · dashed line: ${new Date(previous.takenAt).toLocaleDateString()}` : ''}. Gold = where you
-              want change. Retake it every month or so to see how your life is shifting.
+              {comparable ? ` · dashed line: ${new Date(comparable.takenAt).toLocaleDateString()}` : ''}. Gold = where you
+              want to grow first; the soft light out to the dotted edge is your room for growth. Retake it every month or so to see how your life is shifting.
             </ThemedText>
             <Button
               label="Update my life map"

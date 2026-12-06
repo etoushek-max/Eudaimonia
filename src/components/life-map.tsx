@@ -1,13 +1,24 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
 
+import { ChooseAreas } from '@/components/life-map-areas';
 import { MicButton } from '@/components/mic-button';
+import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Pill, Row } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { isComplete, LIFE_AREAS, MAX_FOCUS, type LifeMap } from '@/lib/life-map';
+import {
+  GUIDE_FOCUS,
+  GUIDE_RATE_INTRO,
+  GUIDE_WHEEL_DONE,
+  guideAsk,
+  guideIntro,
+  guideReact,
+  guideWhy,
+} from '@/lib/guide';
+import { areaShort, isComplete, LIFE_AREAS, orderAreas, type LifeMap } from '@/lib/life-map';
 
 const FOCUS_COLOUR = '#E0A526';
 
@@ -18,51 +29,93 @@ function point(cx: number, cy: number, r: number, angle: number) {
 function wedge(cx: number, cy: number, r: number, a0: number, a1: number) {
   const p0 = point(cx, cy, r, a0);
   const p1 = point(cx, cy, r, a1);
-  return `M ${cx} ${cy} L ${p0.x} ${p0.y} A ${r} ${r} 0 0 1 ${p1.x} ${p1.y} Z`;
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  return `M ${cx} ${cy} L ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y} Z`;
 }
 
 function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
   const p0 = point(cx, cy, r, a0);
   const p1 = point(cx, cy, r, a1);
-  return `M ${p0.x} ${p0.y} A ${r} ${r} 0 0 1 ${p1.x} ${p1.y}`;
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  return `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y}`;
 }
 
-/** The "Wheel of Life": one wedge per area, filled out to its 1–10 score. */
+/**
+ * The life map wheel: one wedge per chosen area. The colour fills out to where they are now; the
+ * soft light beyond it, out to the dotted edge (their full potential), is their room for growth.
+ */
 export function LifeMapWheel({
   scores,
+  areas,
   focus = [],
   previous,
+  highlight,
   size = 300,
 }: {
   scores: Record<string, number | undefined>;
+  /** Areas to draw, in order. Defaults to the scored areas. */
+  areas?: string[];
   focus?: string[];
   previous?: Record<string, number> | null;
+  /** The area being rated right now. */
+  highlight?: string;
   size?: number;
 }) {
   const theme = useTheme();
+  const names = areas ?? orderAreas(Object.keys(scores).filter((k) => scores[k] !== undefined));
   const c = size / 2;
-  const R = c - 58; // room for labels around the wheel
-  const step = (2 * Math.PI) / LIFE_AREAS.length;
-  const gap = 0.02;
+  const R = c - Math.min(58, size * 0.2); // room for labels around the wheel
+  if (names.length === 0) {
+    return (
+      <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} accessibilityLabel="Your life map wheel, empty">
+        <Circle cx={c} cy={c} r={R} fill={theme.sketch} opacity={0.35} stroke={theme.sun} strokeDasharray="2 3" />
+        <SvgText
+          x={c}
+          y={c + 4}
+          fontSize={12}
+          fontFamily="system-ui, -apple-system, Roboto, sans-serif"
+          fill={theme.textSecondary}
+          textAnchor="middle">
+          Your wheel
+        </SvgText>
+      </Svg>
+    );
+  }
+  const step = (2 * Math.PI) / names.length;
+  const gap = names.length > 1 ? 0.02 : 0;
 
   return (
     <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} accessibilityLabel="Life map wheel">
-      {LIFE_AREAS.map((area, i) => {
+      {names.map((name, i) => {
         const a0 = -Math.PI / 2 + i * step + gap;
-        const a1 = -Math.PI / 2 + (i + 1) * step - gap;
+        const a1 = -Math.PI / 2 + (i + 1) * step - gap - (names.length === 1 ? 0.0001 : 0);
         const mid = (a0 + a1) / 2;
-        const score = scores[area.name];
-        const before = previous?.[area.name];
+        const score = scores[name];
+        const before = previous?.[name];
         const label = point(c, c, R + 10, mid);
         const cos = Math.cos(mid);
         const anchor = cos > 0.3 ? 'start' : cos < -0.3 ? 'end' : 'middle';
-        const isFocus = focus.includes(area.name);
+        const isFocus = focus.includes(name);
+        const isHighlight = highlight === name;
         return (
-          <G key={area.name}>
-            <Path d={wedge(c, c, R, a0, a1)} fill={theme.sketch} opacity={0.5} />
+          <G key={name}>
+            {/* Room for growth: soft light out to their potential */}
+            <Path
+              d={wedge(c, c, R, a0, a1)}
+              fill={score ? theme.sun : theme.sketch}
+              opacity={score ? 0.22 : isHighlight ? 0.9 : 0.5}
+            />
             {score ? (
               <Path d={wedge(c, c, (R * score) / 10, a0, a1)} fill={isFocus ? FOCUS_COLOUR : theme.accent} />
             ) : null}
+            {/* Their full potential */}
+            <Path
+              d={arc(c, c, R, a0, a1)}
+              stroke={isHighlight ? theme.accent : theme.sun}
+              strokeWidth={isHighlight ? 3 : 1.5}
+              strokeDasharray={isHighlight ? undefined : '2 3'}
+              fill="none"
+            />
             {before ? (
               <Path
                 d={arc(c, c, (R * before) / 10, a0, a1)}
@@ -77,10 +130,10 @@ export function LifeMapWheel({
               y={label.y + 4}
               fontSize={12}
               fontFamily="system-ui, -apple-system, Roboto, sans-serif"
-              fontWeight={isFocus ? 'bold' : 'normal'}
-              fill={isFocus ? FOCUS_COLOUR : theme.textSecondary}
+              fontWeight={isFocus || isHighlight ? 'bold' : 'normal'}
+              fill={isFocus ? FOCUS_COLOUR : isHighlight ? theme.accent : theme.textSecondary}
               textAnchor={anchor}>
-              {area.short}
+              {areaShort(name)}
             </SvgText>
           </G>
         );
@@ -90,9 +143,9 @@ export function LifeMapWheel({
   );
 }
 
-type Step = 'rate' | 'focus' | 'why';
+type Step = 'choose' | 'rate' | 'focus' | 'why';
 
-/** Visual first step of onboarding (and retakes): rate every area, pick focus areas, say why now. */
+/** Onboarding's first step (and retakes), guided by the philosopher: choose areas, rate each against their potential, pick the one that would make the biggest difference, say why. */
 export function LifeMapForm({
   initial,
   previous,
@@ -107,98 +160,183 @@ export function LifeMapForm({
   onCancel?: () => void;
 }) {
   const theme = useTheme();
-  const [step, setStep] = useState<Step>('rate');
-  const [scores, setScores] = useState<Record<string, number | undefined>>(initial?.scores ?? {});
+  const ours = new Set(LIFE_AREAS.map((a) => a.name));
+  const startAreas = initial ? orderAreas(Object.keys(initial.scores)) : [];
+  const [step, setStep] = useState<Step>('choose');
+  const [areas, setAreas] = useState<string[]>(startAreas);
+  // Their own areas stay listed (to re-select) even when unticked.
+  const [custom, setCustom] = useState<string[]>(startAreas.filter((a) => !ours.has(a)));
+  const [scores, setScores] = useState<Record<string, number | undefined>>(
+    initial?.scale === 'potential' ? initial.scores : {},
+  );
+  const [index, setIndex] = useState(0);
   const [focus, setFocus] = useState<string[]>(initial?.focus ?? []);
   const [whyNow, setWhyNow] = useState(retake ? '' : (initial?.whyNow ?? ''));
-  const rated = LIFE_AREAS.filter((a) => scores[a.name]).length;
+  const [said, setSaid] = useState(guideIntro(!!retake));
+  const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const toggleFocus = (name: string) =>
-    setFocus((f) => (f.includes(name) ? f.filter((x) => x !== name) : f.length < MAX_FOCUS ? [...f, name] : f));
+  useEffect(() => () => {
+    if (advance.current) clearTimeout(advance.current);
+  }, []);
 
-  const finish = () =>
+  const ordered = orderAreas(areas);
+  const current = ordered[index];
+  const allRated = isComplete(ordered, scores);
+
+  const goTo = (s: Step) => {
+    setStep(s);
+    if (s === 'rate') {
+      setIndex(0);
+      setSaid(`${GUIDE_RATE_INTRO}\n\n${guideAsk(ordered[0])}`);
+    } else if (s === 'focus') {
+      setFocus((f) => f.filter((x) => ordered.includes(x)).slice(0, 1));
+      setSaid(GUIDE_FOCUS);
+    } else if (s === 'why') {
+      setSaid(guideWhy(!!retake));
+    }
+  };
+
+  const rate = (n: number) => {
+    setScores((s) => ({ ...s, [current]: n }));
+    const next = index + 1;
+    if (advance.current) clearTimeout(advance.current);
+    if (next < ordered.length) {
+      setSaid(guideReact(n));
+      advance.current = setTimeout(() => {
+        setIndex(next);
+        setSaid(guideAsk(ordered[next]));
+      }, 1100);
+    } else {
+      setSaid(`${guideReact(n)} ${GUIDE_WHEEL_DONE}`);
+    }
+  };
+
+  // One area: the one that would make the biggest difference.
+  const toggleFocus = (name: string) => setFocus((f) => (f.includes(name) ? [] : [name]));
+
+  const finish = () => {
+    const chosenCustom = ordered.filter((a) => !ours.has(a));
     onDone({
-      scores: Object.fromEntries(LIFE_AREAS.map((a) => [a.name, scores[a.name]!])),
-      focus,
+      scores: Object.fromEntries(ordered.map((a) => [a, scores[a]!])),
+      scale: 'potential',
+      ...(chosenCustom.length ? { custom: chosenCustom } : {}),
+      focus: focus.filter((f) => ordered.includes(f)),
       whyNow: whyNow.trim(),
       takenAt: new Date().toISOString(),
     });
+  };
+
+  const scored = Object.fromEntries(ordered.map((a) => [a, scores[a]]));
+  // Only compare with an older map measured the same way.
+  const before = previous?.scale === 'potential' ? previous.scores : null;
 
   return (
     <View style={styles.wrap}>
       <ThemedText type="subtitle">{retake ? 'Update your life map' : 'Your life map'}</ThemedText>
-      <ThemedText themeColor="textSecondary">
-        {step === 'rate'
-          ? 'How satisfied are you with each part of your life right now? 1 = not at all, 10 = completely. Go with your gut.'
-          : step === 'focus'
-            ? `Where do you most want things to change? Pick up to ${MAX_FOCUS}.`
-            : retake
-              ? 'Anything you want your coach to know about what changed?'
-              : 'Last one, in your own words.'}
-      </ThemedText>
+      <PhilosopherGuide message={said} />
 
-      <View style={styles.wheel}>
-        <LifeMapWheel scores={scores} focus={focus} previous={previous?.scores} />
-      </View>
-      {previous && (
+      {(ordered.length > 0 || step === 'choose') && (
+        <View style={styles.wheel}>
+          <LifeMapWheel
+            size={step === 'choose' ? 200 : 300}
+            scores={step === 'choose' ? {} : scored}
+            areas={ordered}
+            focus={step === 'focus' || step === 'why' ? focus : []}
+            previous={step === 'choose' ? null : before}
+            highlight={step === 'rate' ? current : undefined}
+          />
+          {step !== 'choose' && <Legend />}
+        </View>
+      )}
+      {before && step !== 'choose' && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Dashed line: your last map ({new Date(previous.takenAt).toLocaleDateString()})
+          Dashed line: your last map ({new Date(previous!.takenAt).toLocaleDateString()})
         </ThemedText>
       )}
 
-      {step === 'rate' && (
+      {step === 'choose' && (
+        <ChooseAreas
+          areas={areas}
+          custom={custom}
+          onChange={setAreas}
+          onCustomChange={setCustom}
+          onSay={setSaid}
+          onNext={() => goTo('rate')}
+        />
+      )}
+
+      {step === 'rate' && current && (
         <>
-          {LIFE_AREAS.map((area) => (
-            <Card key={area.name}>
-              <Row style={styles.between}>
-                <ThemedText type="smallBold">{area.name}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary" style={styles.hint}>
-                  {area.hint}
-                </ThemedText>
-              </Row>
-              <RatingScale
-                label={area.name}
-                value={scores[area.name]}
-                onChange={(n) => setScores((s) => ({ ...s, [area.name]: n }))}
+          <Card>
+            <Row style={styles.between}>
+              <ThemedText type="smallBold">{current}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {index + 1} of {ordered.length}
+              </ThemedText>
+            </Row>
+            <RatingScale label={current} value={scores[current]} onChange={rate} />
+            <Row style={styles.between}>
+              <ThemedText type="small" themeColor="textSecondary">
+                Far from it
+              </ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                My full potential
+              </ThemedText>
+            </Row>
+          </Card>
+          <Row>
+            <Button
+              label="Back"
+              kind="secondary"
+              onPress={() => {
+                if (advance.current) clearTimeout(advance.current);
+                if (index === 0) {
+                  setStep('choose');
+                  setSaid('Change anything you like.');
+                } else {
+                  setIndex(index - 1);
+                  setSaid(guideAsk(ordered[index - 1]));
+                }
+              }}
+            />
+            {index < ordered.length - 1 ? (
+              <Button
+                label="Next area"
+                disabled={!scores[current]}
+                onPress={() => {
+                  if (advance.current) clearTimeout(advance.current);
+                  setIndex(index + 1);
+                  setSaid(guideAsk(ordered[index + 1]));
+                }}
               />
-            </Card>
-          ))}
-          <Button
-            label={isComplete(scores) ? 'Next' : `Rate all areas (${rated}/${LIFE_AREAS.length})`}
-            disabled={!isComplete(scores)}
-            onPress={() => setStep('focus')}
-          />
+            ) : (
+              <Button label="Next" disabled={!allRated} onPress={() => goTo('focus')} />
+            )}
+          </Row>
         </>
       )}
 
       {step === 'focus' && (
         <>
           <Row style={styles.chips}>
-            {LIFE_AREAS.map((area) => (
+            {ordered.map((name) => (
               <Pill
-                key={area.name}
-                label={`${area.name} · ${scores[area.name]}`}
-                selected={focus.includes(area.name)}
-                onPress={() => toggleFocus(area.name)}
+                key={name}
+                label={`${name} · ${10 - (scores[name] ?? 10)} to grow`}
+                selected={focus.includes(name)}
+                onPress={() => toggleFocus(name)}
               />
             ))}
           </Row>
-          <ThemedText type="small" themeColor="textSecondary">
-            Your coach goes deepest on Body, Time & attention and Relationships today, but tell it everything — it helps
-            to know the whole picture.
-          </ThemedText>
           <Row>
-            <Button label="Back" kind="secondary" onPress={() => setStep('rate')} />
-            <Button label="Next" disabled={focus.length === 0} onPress={() => setStep('why')} />
+            <Button label="Back" kind="secondary" onPress={() => goTo('rate')} />
+            <Button label="Next" disabled={focus.length === 0} onPress={() => goTo('why')} />
           </Row>
         </>
       )}
 
       {step === 'why' && (
         <>
-          <ThemedText type="smallBold">
-            {retake ? 'What keeps you coming back to this work?' : 'What made you download Eudaimonia today?'}
-          </ThemedText>
           {retake && previous?.whyNow.trim() ? (
             <ThemedText type="small" themeColor="textSecondary">
               Last time you said: “{previous.whyNow.trim()}”
@@ -217,7 +355,7 @@ export function LifeMapForm({
             <MicButton onText={(t) => setWhyNow((w) => (w.trim() ? `${w.trim()} ${t}` : t))} />
           </View>
           <Row>
-            <Button label="Back" kind="secondary" onPress={() => setStep('focus')} />
+            <Button label="Back" kind="secondary" onPress={() => goTo('focus')} />
             <Button label={retake ? 'Save and talk to my coach' : 'Next'} onPress={finish} />
           </Row>
         </>
@@ -225,6 +363,22 @@ export function LifeMapForm({
 
       {onCancel && <Button label="Cancel" kind="secondary" small onPress={onCancel} />}
     </View>
+  );
+}
+
+function Legend() {
+  const theme = useTheme();
+  return (
+    <Row style={styles.legend}>
+      <View style={[styles.swatch, { backgroundColor: theme.accent }]} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Where you are
+      </ThemedText>
+      <View style={[styles.swatch, { backgroundColor: theme.sun, opacity: 0.35 }]} />
+      <ThemedText type="small" themeColor="textSecondary">
+        Room for growth
+      </ThemedText>
+    </Row>
   );
 }
 
@@ -271,12 +425,13 @@ const styles = StyleSheet.create({
   wrap: { gap: Spacing.three },
   wheel: { alignItems: 'center' },
   center: { textAlign: 'center' },
-  hint: { flexShrink: 1, textAlign: 'right' },
   between: {
     justifyContent: 'space-between',
     flexWrap: 'nowrap',
     gap: Spacing.two,
   },
+  legend: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two },
+  swatch: { width: 12, height: 12, borderRadius: 3 },
   scale: { flexDirection: 'row', gap: 4 },
   dot: {
     flex: 1,
