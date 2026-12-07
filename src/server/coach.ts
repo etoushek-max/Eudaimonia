@@ -1,13 +1,12 @@
 // Server-only: talks to the Claude API (or Gemini, for now). Never import this from app screens.
 import Anthropic from '@anthropic-ai/sdk';
-import fs from 'node:fs';
-import path from 'node:path';
 
 import { areaDetailSummary, type AreaDetail } from '@/lib/area-detail';
 import { influencesSummary, type Influences } from '@/lib/influences';
 import { lifeMapSummary, playbooksFor, type LifeMap } from '@/lib/life-map';
 import { pulseSummary, type Pulse } from '@/lib/pulse';
 
+import { COACH_INSTRUCTIONS, PLAYBOOKS } from './coach-text';
 import { hasGeminiKey, runGemini } from './gemini';
 import { hasOpenAIKey, runOpenAI } from './openai';
 
@@ -81,26 +80,16 @@ const MODE_NOTES: Record<CoachMode, string> = {
   checkin: 'Current mode: Daily check-in. Keep it short — under a minute of their time.',
 };
 
-let cachedInstructions: string | null = null;
+// The instructions and playbooks live in src/coach/*.md (shared with the Claude Project prototype) and are
+// bundled in via coach-text.ts, because the hosted server has no .md files to read.
 function coachInstructions(): string {
-  if (!cachedInstructions) {
-    // Single source of truth for the coach, shared with the Claude Project prototype.
-    const file = path.join(process.cwd(), 'src', 'coach', 'coach-instructions.md');
-    cachedInstructions = fs.readFileSync(file, 'utf8');
-  }
-  return cachedInstructions;
+  return COACH_INSTRUCTIONS;
 }
 
-const PLAYBOOK_DIR = path.join(process.cwd(), 'src', 'coach', 'playbooks');
-const playbookCache = new Map<string, string>();
 function playbooks(map: LifeMap | null): string {
   // Names come from a fixed list in life-map.ts, never from user input.
   return playbooksFor(map)
-    .map((name) => {
-      if (!playbookCache.has(name))
-        playbookCache.set(name, fs.readFileSync(path.join(PLAYBOOK_DIR, `${name}.md`), 'utf8'));
-      return playbookCache.get(name)!;
-    })
+    .map((name) => PLAYBOOKS[name])
     .join('\n\n---\n\n');
 }
 

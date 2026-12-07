@@ -51,7 +51,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "deploy": "node scripts/build-coach-text.mjs && expo export --platform web && npx eas-cli@latest deploy --prod --environment production"
   },
   "private": true
 }

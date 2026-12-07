@@ -46,6 +46,8 @@ export async function POST(request: Request) {
       return bad('Could not transcribe that. Try again, or type instead.', 502);
     }
     console.error(error);
-    return bad('Something went wrong on the server.', 500);
+    // A short reason helps diagnose the hosted server from the app (no request data or keys in it).
+    const reason = error instanceof Error ? `${error.name}: ${error.message}`.slice(0, 160) : 'unknown error';
+    return bad(`Something went wrong on the server (${reason}).`, 500);
   }
 }
