@@ -7,7 +7,7 @@
     "preview": {
       "distribution": "internal",
       "environment": "production",
-      "channel": "preview"
+      "channel": "production"
     },
     "production": {
       "autoIncrement": true,
@@ -16,6 +16,10 @@
     }
   },
   "submit": {
-    "production": {}
+    "production": {
+      "ios": {
+        "ascAppId": "6811715462"
+      }
+    }
   }
 }

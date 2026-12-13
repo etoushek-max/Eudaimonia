@@ -47,7 +47,7 @@ Restart the server after changing `.env`.
   npx eas-cli@latest build --platform ios --profile production --auto-submit
   ```
   It asks for your Apple ID the first time and manages certificates itself. After about 20 minutes of building and a few more of Apple processing, the build appears in TestFlight.
-- **Updates without a new build (EAS Update):** builds made since `expo-updates` was added download new JavaScript, styling and images on launch, so most changes don't use up a build. Publish to the channel the build uses (`production` for TestFlight, `preview` for internal Android builds):
+- **Updates without a new build (EAS Update):** builds made since `expo-updates` was added download new JavaScript, styling and images on launch, so most changes don't use up a build. Both the TestFlight builds and the internal Android (`preview`) builds use the `production` channel, so one update reaches both:
   ```powershell
   npx eas-cli@latest update --channel production --environment production --message "What changed"
   ```
