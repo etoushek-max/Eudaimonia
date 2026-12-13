@@ -1,5 +1,15 @@
-import { useState } from 'react';
-import { Alert, Platform, Pressable, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { useContext, useState } from 'react';
+import {
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
@@ -19,13 +29,32 @@ export function Screen({
   underHeader?: boolean;
 }) {
   const theme = useTheme();
+  // Below a navigation header the screen's frame starts under it, so the keyboard maths needs its height.
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const inner = <View style={[styles.inner, underHeader && styles.innerUnderHeader]}>{children}</View>;
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: theme.background }]}
       edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
       <WarmGlow />
-      {scroll ? <ScrollView contentContainerStyle={styles.scroll}>{inner}</ScrollView> : inner}
+      {/* Expo apps are edge-to-edge on Android, so the window doesn't resize for the keyboard:
+          `padding` on both platforms keeps text boxes and Send buttons above it. */}
+      <KeyboardAvoidingView
+        style={styles.screen}
+        behavior={Platform.OS === 'web' ? undefined : 'padding'}
+        keyboardVerticalOffset={underHeader ? headerHeight : 0}>
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={styles.scroll}
+            // A tap on a button while typing presses it, instead of only closing the keyboard.
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag">
+            {inner}
+          </ScrollView>
+        ) : (
+          inner
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -34,7 +63,11 @@ export function Screen({
 function WarmGlow() {
   const theme = useTheme();
   return (
-    <View pointerEvents="none" style={StyleSheet.absoluteFill} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+    <View
+      pointerEvents="none"
+      style={StyleSheet.absoluteFill}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants">
       <View style={[styles.glow, styles.glowSun, { backgroundColor: theme.sun }]} />
       <View style={[styles.glow, styles.glowPeach, { backgroundColor: theme.accentSoft }]} />
     </View>

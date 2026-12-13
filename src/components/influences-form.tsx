@@ -108,7 +108,7 @@ export function InfluencesForm({
             ))}
           </View>
         )}
-        <ThemedText themeColor="textSecondary">{styleSummary(ratings)}</ThemedText>
+        {loved.length > 0 && <ThemedText themeColor="textSecondary">{styleSummary(ratings)}</ThemedText>}
 
         <OwnInfluences
           own={own}
@@ -167,8 +167,7 @@ export function InfluencesForm({
     <View style={styles.wrap}>
       <ThemedText type="subtitle">Make it yours</ThemedText>
       <ThemedText themeColor="textSecondary">
-        Who do you already learn from? Swipe right if you love them, left if they’re not for you, up if you don’t know
-        them. Your coach will speak your language.
+        Who do you learn from? Swipe right if you love them, left if not, up if you don’t know them.
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
         {index + 1} of {INFLUENCES.length}

@@ -1,15 +1,17 @@
 // The coach chat: the Coach tab, and (with `onboarding`) the full-screen first-run flow.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, KeyboardAvoidingView, Platform, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { CalendarOffer } from '@/components/calendar-offer';
-import { CoachAvatar, type CoachMood } from '@/components/coach-avatar';
+import { CoachAvatar } from '@/components/coach-avatar';
+import { Bubble, Intro, Presence } from '@/components/coach-parts';
 import { InfluencesForm } from '@/components/influences-form';
 import { LifeMapForm } from '@/components/life-map';
 import { MicButton } from '@/components/mic-button';
 import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { PulseCard } from '@/components/pulse-card';
+import { SetupBar } from '@/components/setup-bar';
 import { SignIn } from '@/components/sign-in';
 import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
@@ -18,13 +20,13 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
 import { recentDetails } from '@/lib/area-detail';
-import { extractChoices, withoutChoices } from '@/lib/choices';
+import { extractChoices } from '@/lib/choices';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
 import { extractProfile, messageText, withoutProfile } from '@/lib/profile';
 import { todaySummary } from '@/lib/progress';
-import { hasPulseRequest, pulseAnswer, recentPulses, withoutPulseRequest, type Pulse } from '@/lib/pulse';
+import { hasPulseRequest, pulseAnswer, recentPulses, type Pulse } from '@/lib/pulse';
 import type { ChatMessage } from '@/lib/types';
 import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
 import { HOME } from '@/lib/routes';
@@ -40,8 +42,20 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     lifemap?: string;
     influences?: string;
   }>();
-  const { data, loaded, setCoachThread, setCheckin, saveProfile, addLifeMap, setWeekPlan, setInfluences, addPulse } =
-    useStore();
+  const {
+    data,
+    loaded,
+    setCoachThread,
+    setCheckin,
+    saveProfile,
+    addLifeMap,
+    replaceLatestLifeMap,
+    setWeekPlan,
+    setInfluences,
+    addPulse,
+  } = useStore();
+  // Onboarding "← Back" after the map is saved (sign-in or first session): revisit an earlier step.
+  const [revisit, setRevisit] = useState<'map' | 'influences' | null>(null);
   // First-time onboarding: life map first, then "Make it yours", then the first session.
   const [pendingMap, setPendingMap] = useState<LifeMap | null>(null);
   const [showInfluences, setShowInfluences] = useState(false);
@@ -69,7 +83,13 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const saveThread = (messages: ChatMessage[]) =>
     tab === 'checkin' ? setCheckin(today, messages) : setCoachThread(messages);
 
-  const send = async (text: string, mode?: CoachMode, newMap?: LifeMap, newInfluences?: Influences, newPulse?: Pulse) => {
+  const send = async (
+    text: string,
+    mode?: CoachMode,
+    newMap?: LifeMap,
+    newInfluences?: Influences,
+    newPulse?: Pulse,
+  ) => {
     const content = text.trim();
     if (!content || busy) return;
     const messages: ChatMessage[] = [...thread, { role: 'user', content }];
@@ -178,10 +198,40 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     );
   }
 
+  if (onboarding && revisit === 'influences') {
+    return (
+      <Screen>
+        <SetupBar onBack={() => setRevisit('map')} />
+        <InfluencesForm
+          initial={data.influences}
+          finishLabel={needsSignIn ? 'Next →' : 'Back to my coach →'}
+          onDone={(inf) => {
+            setInfluences(inf);
+            setRevisit(null);
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (onboarding && revisit === 'map') {
+    return (
+      <Screen>
+        <SetupBar />
+        <LifeMapForm
+          initial={data.lifeMaps.at(-1) ?? null}
+          onDone={(map) => {
+            replaceLatestLifeMap(map);
+            setRevisit('influences');
+          }}
+        />
+      </Screen>
+    );
+  }
+
   if (onboarding && needsSignIn) {
     if (returning) return <SignIn returning onBack={() => setReturning(false)} />;
     // After Theo's intro and "make it yours": save it all to an account before the first session.
-    if (data.lifeMaps.length > 0) return <SignIn />;
+    if (data.lifeMaps.length > 0) return <SignIn onBack={() => setRevisit('influences')} />;
   }
 
   const retake = !onboarding && params.lifemap === 'retake';
@@ -189,11 +239,11 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   if (tab === 'coach' && firstTime && pendingMap && showInfluences && !retake) {
     return (
       <Screen>
+        <SetupBar onBack={() => setShowInfluences(false)} />
         <InfluencesForm
           initial={data.influences}
           finishLabel="Meet my coach →"
-          finishNote="That’s your profile done. Next, a relaxed chat with your coach, at your own pace."
-          onCancel={() => setShowInfluences(false)}
+          onCancel={onboarding ? undefined : () => setShowInfluences(false)}
           onDone={(inf) => {
             // Saved first, so nothing is lost while they sign in; the first session then starts by itself.
             setInfluences(inf);
@@ -209,10 +259,19 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     const latest = data.lifeMaps.at(-1) ?? null;
     return (
       <Screen>
-        {onboarding && needsSignIn && !pendingMap && (
-          <View style={styles.returning}>
-            <Button label="Already have an account? Sign in" kind="secondary" small onPress={() => setReturning(true)} />
-          </View>
+        {onboarding && (
+          <SetupBar
+            left={
+              needsSignIn && !pendingMap ? (
+                <Button
+                  label="Already have an account? Sign in"
+                  kind="secondary"
+                  small
+                  onPress={() => setReturning(true)}
+                />
+              ) : undefined
+            }
+          />
         )}
         <LifeMapForm
           retake={retake && !!latest}
@@ -240,7 +299,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
   return (
     <Screen scroll={false}>
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      {/* Screen keeps all of this above the keyboard. */}
+      <View style={styles.flex}>
+        {onboarding && <SetupBar onBack={busy ? undefined : () => setRevisit('influences')} />}
         {thread.length > 0 && <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />}
         {!onboarding && (
           <Row style={styles.header}>
@@ -258,6 +319,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           data={thread}
           keyExtractor={(_, i) => String(i)}
           contentContainerStyle={styles.messages}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
           ListEmptyComponent={
             <Intro tab={tab} hasProfile={!!data.profile} hasHabits={data.habits.length > 0} onStart={send} />
           }
@@ -329,141 +392,16 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
             }
           />
         )}
-      </KeyboardAvoidingView>
-    </Screen>
-  );
-}
-
-function Intro({
-  tab,
-  hasProfile,
-  hasHabits,
-  onStart,
-}: {
-  tab: Tab;
-  hasProfile: boolean;
-  hasHabits: boolean;
-  onStart: (text: string) => void;
-}) {
-  if (tab === 'checkin') {
-    return (
-      <Card>
-        <IntroFace />
-        <ThemedText type="smallBold">Today’s check-in</ThemedText>
-        <ThemedText>
-          {hasHabits
-            ? 'Mark your habits on the Today tab first, then check in. It takes under a minute.'
-            : 'Once you have habits, check in here each day. It takes under a minute.'}
-        </ThemedText>
-        <Button label="Start check-in" onPress={() => onStart('Check-in for today.')} />
-      </Card>
-    );
-  }
-  return (
-    <Card>
-      <IntroFace />
-      <ThemedText type="smallBold">{hasProfile ? 'Talk to your coach' : 'Meet your coach'}</ThemedText>
-      <ThemedText>
-        {hasProfile
-          ? 'Talk through a miss, plan your week, or ask for your weekly review.'
-          : "A relaxed chat, at your own pace. We'll start with what matters most to you. Type, or tap 🎙 to answer by voice."}
-      </ThemedText>
-      <Button
-        label={hasProfile ? 'Start a conversation' : "Let's begin"}
-        onPress={() => onStart(hasProfile ? 'Hi coach.' : "Hi! I'm ready to start.")}
-      />
-    </Card>
-  );
-}
-
-function Bubble({ message }: { message: ChatMessage }) {
-  const theme = useTheme();
-  const mine = message.role === 'user';
-  const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
-  const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutVision);
-  // Removing blocks can leave runs of blank lines between the coach's sentences.
-  const text = withoutPulseRequest(withoutChoices(withoutPlan)).replace(/\n\s*\n\s*\n/g, '\n\n').trim();
-  if (!text && !hadProfile && !hadPlan) return null;
-  const bubble = (
-    <View
-      style={[
-        styles.bubble,
-        mine
-          ? { alignSelf: 'flex-end', backgroundColor: theme.accent }
-          : { backgroundColor: theme.backgroundElement, flexShrink: 1, maxWidth: undefined },
-      ]}>
-      {text ? (
-        <ThemedText selectable style={mine ? { color: theme.onAccent } : undefined}>
-          {text}
-        </ThemedText>
-      ) : null}
-      {hadProfile && (
-        <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ✓ Vision Profile saved — see the Vision tab
-        </ThemedText>
-      )}
-      {hadPlan && (
-        <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ✓ Week plan saved — see the Week tab
-        </ThemedText>
-      )}
-    </View>
-  );
-  if (mine) return bubble;
-  return (
-    <View style={styles.coachRow}>
-      <CoachAvatar size={30} />
-      {bubble}
-    </View>
-  );
-}
-
-const MOOD_TEXT: Record<CoachMood, string> = {
-  idle: 'Here with you',
-  thinking: 'Thinking…',
-  listening: 'Listening…',
-};
-
-/** The coach's presence above the chat: its face, and what it's doing right now. */
-function Presence({ mood }: { mood: CoachMood }) {
-  return (
-    <Row style={styles.presence}>
-      <CoachAvatar size={48} mood={mood} />
-      <View>
-        <ThemedText type="smallBold">Your coach</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary">
-          {MOOD_TEXT[mood]}
-        </ThemedText>
       </View>
-    </Row>
-  );
-}
-
-function IntroFace() {
-  return (
-    <View style={styles.introFace}>
-      <CoachAvatar size={96} />
-    </View>
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  returning: { alignItems: 'flex-end' },
   header: { paddingBottom: Spacing.two },
   messages: { gap: Spacing.two, paddingVertical: Spacing.two },
-  bubble: {
-    maxWidth: '88%',
-    borderRadius: Spacing.four - Spacing.one,
-    borderWidth: 1,
-    borderColor: Colors.light.border,
-    padding: Spacing.three,
-    gap: Spacing.two,
-  },
   thinking: { paddingVertical: Spacing.two, alignItems: 'center' },
-  coachRow: { flexDirection: 'row', alignItems: 'flex-end', gap: Spacing.two, alignSelf: 'flex-start', maxWidth: '92%' },
-  presence: { alignItems: 'center', gap: Spacing.three, paddingBottom: Spacing.two, flexWrap: 'nowrap' },
-  introFace: { alignItems: 'center', paddingVertical: Spacing.two },
   composer: {
     flexDirection: 'row',
     alignItems: 'flex-end',

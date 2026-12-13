@@ -11,6 +11,8 @@ import { dateKey } from '@/lib/dates';
 import { AREAS, type Area } from '@/lib/types';
 import { DAY_SHORT, fromKey, isScheduled, weekKeys, type PlanItem } from '@/lib/week';
 import { useStore } from '@/state/store';
+import { FinishSetup } from '@/components/finish-setup';
+import { isSetupComplete } from '@/lib/setup';
 
 export default function WeekScreen() {
   const { data, loaded, setStatus, togglePlanItem, removePlanItem } = useStore();
@@ -18,6 +20,8 @@ export default function WeekScreen() {
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
   if (!loaded) return <Screen>{null}</Screen>;
+  // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
+  if (!isSetupComplete(data)) return <FinishSetup title="This week" />;
 
   const today = dateKey();
   const base = new Date();

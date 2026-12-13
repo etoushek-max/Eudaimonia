@@ -14,6 +14,8 @@ import { habitStats } from '@/lib/progress';
 import { AREAS, type Area, type Habit } from '@/lib/types';
 import { DAY_SHORT, daysLabel, isScheduled, WEEK_ORDER } from '@/lib/week';
 import { useStore } from '@/state/store';
+import { FinishSetup } from '@/components/finish-setup';
+import { isSetupComplete } from '@/lib/setup';
 
 export default function TodayScreen() {
   const { data, loaded, setStatus, removeHabit } = useStore();
@@ -21,6 +23,8 @@ export default function TodayScreen() {
   const today = dateKey();
 
   if (!loaded) return <Screen>{null}</Screen>;
+  // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
+  if (!isSetupComplete(data)) return <FinishSetup title="Today" />;
 
   const openCheckin = () => router.navigate({ pathname: '/coach', params: { tab: 'checkin' } });
 

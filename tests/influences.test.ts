@@ -37,7 +37,7 @@ assert.equal(suggestTone({}), 'balanced');
 
 // Summaries.
 assert.match(styleSummary(parsed.ratings), /^You lean towards /);
-assert.match(styleSummary({}), /No favourites yet/);
+assert.equal(styleSummary({}), '');
 const summary = influencesSummary(parsed);
 assert.match(summary, /Loves: .*Mel Robbins/);
 assert.match(summary, /Not for them: .*Bren/);

@@ -6,11 +6,13 @@
   "build": {
     "preview": {
       "distribution": "internal",
-      "environment": "production"
+      "environment": "production",
+      "channel": "preview"
     },
     "production": {
       "autoIncrement": true,
-      "environment": "production"
+      "environment": "production",
+      "channel": "production"
     }
   },
   "submit": {

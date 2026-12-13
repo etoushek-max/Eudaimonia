@@ -47,6 +47,11 @@ Restart the server after changing `.env`.
   npx eas-cli@latest build --platform ios --profile production --auto-submit
   ```
   It asks for your Apple ID the first time and manages certificates itself. After about 20 minutes of building and a few more of Apple processing, the build appears in TestFlight.
+- **Updates without a new build (EAS Update):** builds made since `expo-updates` was added download new JavaScript, styling and images on launch, so most changes don't use up a build. Publish to the channel the build uses (`production` for TestFlight, `preview` for internal Android builds):
+  ```powershell
+  npx eas-cli@latest update --channel production --environment production --message "What changed"
+  ```
+  The app picks it up the next time it's opened (sometimes the launch after). `runtimeVersion` uses the `fingerprint` policy: if a change touches native code (a new native package, permissions, app icon or splash, `app.json` plugins, an SDK upgrade), the fingerprint changes, the update won't go to older builds, and a new build is needed. Server code (`src/app/api`, `src/server`) isn't part of an update; deploy it with `npm run deploy`.
 
 ## How it fits together
 

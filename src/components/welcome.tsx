@@ -3,6 +3,7 @@
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 
+import { TheoFigure } from '@/components/theo';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Screen } from '@/components/ui';
 import { Shadows, Spacing } from '@/constants/theme';
@@ -51,9 +52,10 @@ export function Welcome() {
       <View style={styles.hero}>
         <Animated.View
           entering={ZoomIn.springify().damping(12)}
-          style={[styles.sun, { boxShadow: Shadows.button }]}
+          style={[styles.logo, { boxShadow: Shadows.button }]}
           accessible={false}>
-          <ThemedText style={styles.sunGlyph}>☀︎</ThemedText>
+          {/* Theo, the coach, is the app's logo for now. */}
+          <TheoFigure size={112} />
         </Animated.View>
         <Animated.View entering={enter(0)} style={styles.heroText}>
           <ThemedText type="smallBold" themeColor="accent" style={styles.eyebrow}>
@@ -100,8 +102,8 @@ export function Welcome() {
         <Card>
           <ThemedText type="smallBold">🧡 A coach, not a therapist</ThemedText>
           <ThemedText>
-            We’ll go deep into the parts of your life that matter most. But this is not therapy, and Eudaimonia is not
-            a therapist. Eudaimonia is a coach: it’s here to help you get clear on your objectives and to achieve them.
+            We’ll go deep into the parts of your life that matter most. But this is not therapy, and Eudaimonia is not a
+            therapist. Eudaimonia is a coach: it’s here to help you get clear on your objectives and to achieve them.
             It’s here to enable you. You are the creator of everything you create here.
           </ThemedText>
           <View style={[styles.inset, { backgroundColor: theme.accentSoft }]}>
@@ -163,16 +165,7 @@ export function Welcome() {
 
 const styles = StyleSheet.create({
   hero: { alignItems: 'center', gap: Spacing.four, paddingTop: Spacing.four, paddingBottom: Spacing.two },
-  sun: {
-    width: 112,
-    height: 112,
-    borderRadius: 56,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: '#EE9A4D',
-    experimental_backgroundImage: 'linear-gradient(160deg, #F6B93B, #E07A5F)',
-  },
-  sunGlyph: { fontSize: 56, lineHeight: 64, color: '#FFFFFF' },
+  logo: { width: 112, height: 112, borderRadius: 56, overflow: 'hidden' },
   heroText: { alignItems: 'center', gap: Spacing.three },
   eyebrow: { letterSpacing: 2 },
   center: { textAlign: 'center' },

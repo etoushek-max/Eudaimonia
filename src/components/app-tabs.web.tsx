@@ -6,6 +6,7 @@ import { HOME } from '@/lib/routes';
 
 import { SettingsButton } from './settings-button';
 import { TabTour } from './tab-tour';
+import { TheoFigure } from './theo';
 import { ThemedText } from './themed-text';
 import { ThemedView } from './themed-view';
 
@@ -53,9 +54,14 @@ export function CustomTabList(props: TabListProps) {
   return (
     <View {...props} style={styles.tabListContainer}>
       <ThemedView type="backgroundElement" style={styles.innerContainer}>
-        <ThemedText type="smallBold" themeColor="accent" style={styles.brandText}>
-          ☀ Eudaimonia
-        </ThemedText>
+        <View style={styles.brand}>
+          <View style={styles.brandLogo}>
+            <TheoFigure size={28} />
+          </View>
+          <ThemedText type="smallBold" themeColor="accent" style={styles.brandText}>
+            Eudaimonia
+          </ThemedText>
+        </View>
         {props.children}
         <View style={styles.gearWrap}>
           <SettingsButton size={34} />
@@ -89,7 +95,9 @@ const styles = StyleSheet.create({
     borderColor: Colors.light.border,
     boxShadow: Shadows.card,
   },
-  brandText: { marginRight: 'auto', fontSize: 16 },
+  brand: { marginRight: 'auto', flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  brandLogo: { width: 28, height: 28, borderRadius: 14, overflow: 'hidden' },
+  brandText: { fontSize: 16 },
   pressed: { opacity: 0.7 },
   gearWrap: { marginLeft: Spacing.two },
   tabButtonView: {

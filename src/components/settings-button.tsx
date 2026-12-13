@@ -6,10 +6,14 @@ import { Pressable, StyleSheet } from 'react-native';
 import { ThemedText } from '@/components/themed-text';
 import { Shadows } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isSetupComplete } from '@/lib/setup';
+import { useStore } from '@/state/store';
 
 export function SettingsButton({ size = 44 }: { size?: number }) {
   const theme = useTheme();
   const [hovered, setHovered] = useState(false);
+  // No settings to change until setup is done.
+  if (!isSetupComplete(useStore().data)) return null;
   return (
     <Pressable
       accessibilityRole="button"

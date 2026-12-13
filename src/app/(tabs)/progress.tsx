@@ -9,6 +9,8 @@ import { parseVisionPicture } from '@/lib/profile';
 import { areaColour, FULL_COLOUR_AT, habitStats } from '@/lib/progress';
 import { AREAS, type Area } from '@/lib/types';
 import { useStore } from '@/state/store';
+import { FinishSetup } from '@/components/finish-setup';
+import { isSetupComplete } from '@/lib/setup';
 
 /** Blend from the grey "sketch" towards the area's colour as it's earned. */
 function blend(from: string, to: string, t: number): string {
@@ -21,6 +23,8 @@ export default function ProgressScreen() {
   const { data, loaded } = useStore();
   const theme = useTheme();
   if (!loaded) return <Screen>{null}</Screen>;
+  // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
+  if (!isSetupComplete(data)) return <FinishSetup title="Progress" />;
   const colour = areaColour(data.habits, data.log);
   const scenes = data.profile ? parseVisionPicture(data.profile) : [];
   const activeAreas = AREAS.filter(

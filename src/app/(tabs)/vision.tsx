@@ -4,10 +4,14 @@ import { ProfileView } from '@/components/profile-view';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Screen } from '@/components/ui';
 import { useStore } from '@/state/store';
+import { FinishSetup } from '@/components/finish-setup';
+import { isSetupComplete } from '@/lib/setup';
 
 export default function VisionScreen() {
   const { data, loaded } = useStore();
   if (!loaded) return <Screen>{null}</Screen>;
+  // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
+  if (!isSetupComplete(data)) return <FinishSetup title="My vision" />;
 
   return (
     <Screen>
@@ -35,7 +39,6 @@ export default function VisionScreen() {
           <Button label="Meet my coach" onPress={() => router.navigate('/coach')} />
         </Card>
       )}
-
     </Screen>
   );
 }

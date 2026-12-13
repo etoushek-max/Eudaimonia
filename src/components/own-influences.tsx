@@ -79,8 +79,7 @@ export function OwnInfluences({
     <View style={styles.wrap}>
       <ThemedText type="smallBold">Anyone else who’s shaped you?</ThemedText>
       <ThemedText type="small" themeColor="textSecondary">
-        Authors, teachers, podcasts, courses, faith, family — anyone. For someone in your life, start with “my” (e.g.
-        “my grandad”).
+        Authors, teachers, podcasts, faith, family. For someone you know, start with “my” (like “my grandad”).
       </ThemedText>
 
       {own.length > 0 && (
@@ -177,7 +176,7 @@ export function OwnInfluences({
                 </View>
               ))}
               <Button
-                label={`None of these — keep “${check.typed}” as I wrote it`}
+                label={`None of these. Keep “${check.typed}”`}
                 kind="secondary"
                 small
                 onPress={() => keepAsWritten(check.typed)}
@@ -187,7 +186,7 @@ export function OwnInfluences({
             <>
               <ThemedText type="small">
                 {check.error
-                  ? `${check.error} You can keep “${check.typed}” as you wrote it — your coach will ask about it.`
+                  ? `${check.error} You can keep “${check.typed}” as you wrote it.`
                   : `We couldn’t identify “${check.typed}”. Keep it as you wrote it? Your coach will ask about it.`}
               </ThemedText>
               <Button label={`Keep “${check.typed}”`} small onPress={() => keepAsWritten(check.typed)} />
@@ -199,7 +198,7 @@ export function OwnInfluences({
 
       {full && (
         <ThemedText type="small" themeColor="textSecondary">
-          That’s {MAX_OWN} — remove one to add another.
+          That’s {MAX_OWN}. Remove one to add another.
         </ThemedText>
       )}
     </View>

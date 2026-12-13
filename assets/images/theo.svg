@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- Theo, the coach (same drawing as src/components/theo.tsx, without his background circle). -->
+  <g id="theo">
+  <path d="M14 100 C16 78 30 70 50 70 C70 70 84 78 86 100 Z" fill="#FBF4E6"/>
+  <path d="M30 74 C42 80 54 90 60 100 L70 100 C64 88 54 78 42 71 Z" fill="#C4522F" opacity="0.85"/>
+  <path d="M43 60 L57 60 L56 72 L44 72 Z" fill="#E9B994"/>
+  <circle cx="31" cy="42" r="8" fill="#ECE7DF"/>
+  <circle cx="69" cy="42" r="8" fill="#ECE7DF"/>
+  <circle cx="33" cy="52" r="6" fill="#D6CEC2"/>
+  <circle cx="67" cy="52" r="6" fill="#D6CEC2"/>
+  <ellipse cx="50" cy="44" rx="17" ry="19" fill="#E9B994"/>
+  <ellipse cx="33" cy="46" rx="3" ry="4.5" fill="#E9B994"/>
+  <ellipse cx="67" cy="46" rx="3" ry="4.5" fill="#E9B994"/>
+  <g fill="#ECE7DF">
+    <circle cx="38" cy="29" r="6"/><circle cx="45" cy="26" r="6"/><circle cx="52" cy="25" r="6"/><circle cx="59" cy="27" r="6"/><circle cx="64" cy="31" r="5"/>
+  </g>
+  <g fill="#6E9F7F">
+    <ellipse cx="30" cy="30" rx="4.2" ry="2" transform="rotate(-50 30 30)"/>
+    <ellipse cx="35" cy="24" rx="4.2" ry="2" transform="rotate(-35 35 24)"/>
+    <ellipse cx="41" cy="20" rx="4.2" ry="2" transform="rotate(-20 41 20)"/>
+    <ellipse cx="47" cy="18" rx="4.2" ry="2" transform="rotate(-5 47 18)"/>
+    <ellipse cx="53" cy="18" rx="4.2" ry="2" transform="rotate(5 53 18)"/>
+    <ellipse cx="59" cy="20" rx="4.2" ry="2" transform="rotate(20 59 20)"/>
+    <ellipse cx="65" cy="24" rx="4.2" ry="2" transform="rotate(35 65 24)"/>
+    <ellipse cx="70" cy="30" rx="4.2" ry="2" transform="rotate(50 70 30)"/>
+  </g>
+  <path d="M38 39 Q42 35.5 46.5 38.5" stroke="#D6CEC2" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M53.5 38.5 Q58 35.5 62 39" stroke="#D6CEC2" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <circle cx="38" cy="51" r="3.5" fill="#F2A08A" opacity="0.45"/>
+  <circle cx="62" cy="51" r="3.5" fill="#F2A08A" opacity="0.45"/>
+  <path d="M50 44 Q48 50 50.5 51.5" stroke="#C98E6C" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  <path d="M34 50 C34 66 42 76 50 76 C58 76 66 66 66 50 C62 56 57 57 50 57 C43 57 38 56 34 50 Z" fill="#ECE7DF"/>
+  <g fill="#D6CEC2">
+    <circle cx="42" cy="66" r="2.2"/><circle cx="50" cy="70" r="2.2"/><circle cx="58" cy="66" r="2.2"/><circle cx="46" cy="62" r="1.8"/><circle cx="54" cy="62" r="1.8"/>
+  </g>
+  <path d="M41 55 Q45.5 52 50 54.5 Q54.5 52 59 55 Q54 57.5 50 56.5 Q46 57.5 41 55 Z" fill="#D6CEC2"/>
+  <path d="M46 59 Q50 62 54 59" stroke="#3B2A25" stroke-width="1.6" stroke-linecap="round" fill="none"/>
+  <ellipse cx="42.5" cy="44" rx="2.2" ry="2.6" fill="#3B2A25"/>
+  <ellipse cx="57.5" cy="44" rx="2.2" ry="2.6" fill="#3B2A25"/>
+  </g>
+</svg>

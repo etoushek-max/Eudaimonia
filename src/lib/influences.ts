@@ -24,7 +24,7 @@ export const INFLUENCES: readonly Influence[] = [
   {
     id: 'atomic-habits',
     name: 'Atomic Habits (James Clear)',
-    idea: 'Tiny habits, 1% better each day — become who you want to be, one vote at a time.',
+    idea: 'Tiny habits, 1% better each day. Become who you want to be, one vote at a time.',
     symbol: '⚛️',
     colour: '#3D8BD9',
     style: 'calm',
@@ -74,7 +74,7 @@ export const INFLUENCES: readonly Influence[] = [
   {
     id: 'brene-brown',
     name: 'Brené Brown',
-    idea: 'Courage starts with being willing to be seen — imperfections and all.',
+    idea: 'Courage starts with being willing to be seen, imperfections and all.',
     symbol: '💛',
     colour: '#E0A526',
     style: 'gentle',
@@ -94,7 +94,7 @@ export const INFLUENCES: readonly Influence[] = [
   {
     id: 'david-goggins',
     name: 'David Goggins',
-    idea: 'Embrace discomfort — you are capable of far more than you think.',
+    idea: 'Embrace discomfort. You are capable of far more than you think.',
     symbol: '⛰️',
     colour: '#6B7280',
     style: 'direct',
@@ -144,7 +144,7 @@ export const INFLUENCES: readonly Influence[] = [
   {
     id: 'viktor-frankl',
     name: 'Viktor Frankl',
-    idea: 'Find meaning, even in suffering — you can always choose your response.',
+    idea: 'Find meaning, even in suffering. You can always choose your response.',
     symbol: '🕯️',
     colour: '#8A6FD6',
     style: 'calm',
@@ -214,7 +214,7 @@ export const INFLUENCES: readonly Influence[] = [
   {
     id: 'landmark',
     name: 'Landmark Forum',
-    idea: 'Break through by seeing the stories you tell yourself — and choosing new ones.',
+    idea: 'Break through by seeing the stories you tell yourself, and choosing new ones.',
     symbol: '🗝️',
     colour: '#B4442F',
     style: 'direct',
@@ -349,7 +349,8 @@ export function suggestTone(ratings: Record<string, Rating>): Tone {
 /** A short "here's what we noticed" line for the user. */
 export function styleSummary(ratings: Record<string, Rating>): string {
   const loved = named(ratings, 'love');
-  if (loved.length === 0) return 'No favourites yet — your coach will learn your style as you go.';
+  // Nothing worth saying yet: the screen shows no line at all.
+  if (loved.length === 0) return '';
   const counts = new Map<Approach, number>();
   loved.forEach((i) => counts.set(i.approach, (counts.get(i.approach) ?? 0) + 1));
   const top = [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([a]) => a);

@@ -24,6 +24,8 @@ interface Store {
   setCoachThread: (messages: ChatMessage[]) => void;
   setCheckin: (day: string, messages: ChatMessage[]) => void;
   addLifeMap: (map: LifeMap) => void;
+  /** Edits the latest map in place (going back during setup); keeps its time so sync updates the same row. */
+  replaceLatestLifeMap: (map: LifeMap) => void;
   addAreaDetail: (detail: AreaDetail) => void;
   addPulse: (pulse: Pulse) => void;
   setInfluences: (influences: Influences) => void;
@@ -128,6 +130,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const setInfluences = useCallback((influences: Influences) => setData((d) => ({ ...d, influences })), []);
   const addLifeMap = useCallback((map: LifeMap) => setData((d) => ({ ...d, lifeMaps: [...d.lifeMaps, map] })), []);
+  const replaceLatestLifeMap = useCallback(
+    (map: LifeMap) =>
+      setData((d) => {
+        const latest = d.lifeMaps.at(-1);
+        if (!latest) return { ...d, lifeMaps: [map] };
+        return { ...d, lifeMaps: [...d.lifeMaps.slice(0, -1), { ...map, takenAt: latest.takenAt }] };
+      }),
+    [],
+  );
   const addAreaDetail = useCallback(
     (detail: AreaDetail) => setData((d) => ({ ...d, areaDetails: [...d.areaDetails, detail] })),
     [],
@@ -188,6 +199,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCoachThread,
       setCheckin,
       addLifeMap,
+      replaceLatestLifeMap,
       addAreaDetail,
       addPulse,
       setInfluences,
@@ -211,6 +223,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setCoachThread,
       setCheckin,
       addLifeMap,
+      replaceLatestLifeMap,
       addAreaDetail,
       addPulse,
       setInfluences,

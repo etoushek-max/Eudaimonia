@@ -174,6 +174,8 @@ export function LifeMapForm({
   const [whyNow, setWhyNow] = useState(retake ? '' : (initial?.whyNow ?? ''));
   const [said, setSaid] = useState(guideIntro(!!retake));
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // True while a rating is about to move them on by itself (so no "Next area" button is needed).
+  const [advancing, setAdvancing] = useState(false);
 
   useEffect(() => () => {
     if (advance.current) clearTimeout(advance.current);
@@ -202,7 +204,9 @@ export function LifeMapForm({
     if (advance.current) clearTimeout(advance.current);
     if (next < ordered.length) {
       setSaid(guideReact(n));
+      setAdvancing(true);
       advance.current = setTimeout(() => {
+        setAdvancing(false);
         setIndex(next);
         setSaid(guideAsk(ordered[next]));
       }, 1100);
@@ -290,6 +294,7 @@ export function LifeMapForm({
               kind="secondary"
               onPress={() => {
                 if (advance.current) clearTimeout(advance.current);
+                setAdvancing(false);
                 if (index === 0) {
                   setStep('choose');
                   setSaid('Change anything you like.');
@@ -299,19 +304,20 @@ export function LifeMapForm({
                 }
               }}
             />
-            {index < ordered.length - 1 ? (
+            {/* Tapping a number moves on by itself; "Next area" only shows on an area they came back to
+                and already rated, to keep that score and skip ahead. The last area waits for "Next". */}
+            {index === ordered.length - 1 ? (
+              <Button label="Next" disabled={!allRated} onPress={() => goTo('focus')} />
+            ) : scores[current] && !advancing ? (
               <Button
                 label="Next area"
-                disabled={!scores[current]}
                 onPress={() => {
                   if (advance.current) clearTimeout(advance.current);
                   setIndex(index + 1);
                   setSaid(guideAsk(ordered[index + 1]));
                 }}
               />
-            ) : (
-              <Button label="Next" disabled={!allRated} onPress={() => goTo('focus')} />
-            )}
+            ) : null}
           </Row>
         </>
       )}

@@ -8,6 +8,8 @@ export const RECORDING_OPTIONS: RecordingOptions = {
   sampleRate: 16000,
   numberOfChannels: 1,
   bitRate: 64000,
+  // Live mic level, so the mic button can show it's picking up sound.
+  isMeteringEnabled: true,
   android: { extension: '.m4a', outputFormat: 'mpeg4', audioEncoder: 'aac' },
   ios: {
     extension: '.wav',
