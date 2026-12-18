@@ -14,6 +14,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isSetupComplete } from '@/lib/setup';
+import { useStore } from '@/state/store';
 
 import { showDialog } from './dialog';
 import { ThemedText } from './themed-text';
@@ -31,7 +33,15 @@ export function Screen({
   const theme = useTheme();
   // Below a navigation header the screen's frame starts under it, so the keyboard maths needs its height.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
-  const inner = <View style={[styles.inner, underHeader && styles.innerUnderHeader]}>{children}</View>;
+  // On phones the ⚙ gear floats in the top-right corner of every tab (once setup is done): leave room
+  // for it, so nothing at the top of a screen sits underneath it.
+  const { data } = useStore();
+  const gearRoom = Platform.OS !== 'web' && !underHeader && isSetupComplete(data);
+  const inner = (
+    <View style={[styles.inner, underHeader && styles.innerUnderHeader, gearRoom && styles.innerUnderGear]}>
+      {children}
+    </View>
+  );
   return (
     <SafeAreaView
       style={[styles.screen, { backgroundColor: theme.background }]}
@@ -59,7 +69,7 @@ export function Screen({
   );
 }
 
-/** Soft sunlight and peach washes behind the top of every screen. Decorative only. */
+/** A soft peach wash behind the top of every screen. Decorative only. */
 function WarmGlow() {
   const theme = useTheme();
   return (
@@ -68,7 +78,6 @@ function WarmGlow() {
       style={StyleSheet.absoluteFill}
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants">
-      <View style={[styles.glow, styles.glowSun, { backgroundColor: theme.sun }]} />
       <View style={[styles.glow, styles.glowPeach, { backgroundColor: theme.accentSoft }]} />
     </View>
   );
@@ -185,8 +194,9 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   innerUnderHeader: { paddingTop: Spacing.three },
+  // The gear is 40 tall, 8 below the safe area: start content just under it.
+  innerUnderGear: { paddingTop: 56 },
   glow: { position: 'absolute', borderRadius: 999 },
-  glowSun: { width: 320, height: 320, top: -170, right: -110, opacity: 0.22 },
   glowPeach: { width: 380, height: 380, top: -200, left: -160, opacity: 0.8 },
   card: {
     borderRadius: Spacing.four,

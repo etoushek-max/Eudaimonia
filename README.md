@@ -28,7 +28,7 @@ The coach works from named, evidence-based methods, including Motivational Inter
 
 - **App:** Expo SDK 58 (React Native, Expo Router), TypeScript.
 - **AI:** called only from server API routes (`src/app/api/*+api.ts`), so keys never ship in the app.
-  - Coach: OpenAI `gpt-5-mini` when `OPENAI_API_KEY` is set. Otherwise it falls back to Gemini, or Claude when only `ANTHROPIC_API_KEY` is set. `COACH_PROVIDER` forces one.
+  - Coach: OpenAI `gpt-6.1-terra` when `OPENAI_API_KEY` is set. Otherwise it falls back to Gemini, or Claude when only `ANTHROPIC_API_KEY` is set. `COACH_PROVIDER` forces one.
   - Voice: transcribed with `gpt-4o-mini-transcribe`, with Gemini as the fallback.
 - **Data:** stored on the device (AsyncStorage), so the app works offline. With Supabase configured, users sign in (Apple, Google or email) and their data syncs to their own account, protected by row-level security. The schema is in `supabase/migrations/`.
 - **Hosting:** the API routes run on EAS Hosting (`npm run deploy`), and iPhone builds go through EAS Build to TestFlight. JavaScript-only changes reach installed builds over the air with EAS Update, with no new build needed.

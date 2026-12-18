@@ -4,8 +4,8 @@ import OpenAI, { toFile } from 'openai';
 import { messageText } from '@/lib/profile';
 import type { ChatMessage } from '@/lib/types';
 
-// Overridable from .env (e.g. OPENAI_MODEL=gpt-6.1-terra; OpenAI lists gpt-5-mini as deprecated).
-const DEEP_MODEL = process.env.OPENAI_MODEL || 'gpt-5-mini';
+// Overridable from .env / EAS env vars. gpt-5-mini was retired by OpenAI (Dec 2026); gpt-6.1-terra is its successor.
+const DEEP_MODEL = process.env.OPENAI_MODEL || 'gpt-6.1-terra';
 const ROUTINE_MODEL = process.env.OPENAI_CHECKIN_MODEL || DEEP_MODEL;
 const TRANSCRIBE_MODEL = process.env.OPENAI_TRANSCRIBE_MODEL || 'gpt-4o-mini-transcribe';
 
@@ -19,7 +19,8 @@ function getClient(): OpenAI {
   return client;
 }
 
-type Effort = 'minimal' | 'low';
+// gpt-6.x models take 'none' (no reasoning) instead of the older 'minimal'.
+type Effort = 'none' | 'low';
 
 async function respond(opts: {
   model: string;
@@ -29,16 +30,27 @@ async function respond(opts: {
   maxTokens: number;
   json?: boolean;
 }) {
-  const response = await getClient().responses.create({
-    model: opts.model,
-    instructions: opts.system,
-    input: opts.messages,
-    max_output_tokens: opts.maxTokens,
-    reasoning: { effort: opts.effort },
-    ...(opts.json ? { text: { format: { type: 'json_object' as const } } } : {}),
-    // Don't keep conversations on OpenAI's side; the app holds the history.
-    store: false,
-  });
+  const create = (effort: Effort) =>
+    getClient().responses.create({
+      model: opts.model,
+      instructions: opts.system,
+      input: opts.messages,
+      max_output_tokens: opts.maxTokens,
+      reasoning: { effort },
+      ...(opts.json ? { text: { format: { type: 'json_object' as const } } } : {}),
+      // Don't keep conversations on OpenAI's side; the app holds the history.
+      store: false,
+    });
+  let response;
+  try {
+    response = await create(opts.effort);
+  } catch (e) {
+    // Models differ in which reasoning settings they accept: fall back to 'low' rather than fail.
+    const unsupportedEffort =
+      e instanceof OpenAI.BadRequestError && /reasoning/i.test(`${e.param ?? ''} ${e.message}`);
+    if (!unsupportedEffort || opts.effort === 'low') throw e;
+    response = await create('low');
+  }
   const refused = response.output.some(
     (item) => item.type === 'message' && item.content.some((part) => part.type === 'refusal'),
   );
@@ -56,7 +68,7 @@ export async function runOpenAI(opts: {
     .map((m) => ({ role: m.role === 'assistant' ? ('assistant' as const) : ('user' as const), content: messageText(m) }))
     .filter((m) => m.content);
   // Low reasoning keeps replies quick in chat; check-ins need even less.
-  const r = await respond({ model, system: opts.system, messages, effort: opts.deep ? 'low' : 'minimal', maxTokens: 16000 });
+  const r = await respond({ model, system: opts.system, messages, effort: opts.deep ? 'low' : 'none', maxTokens: 16000 });
   return { ...r, model };
 }
 
@@ -67,7 +79,7 @@ export async function identifyWithOpenAI(system: string, user: string, maxTokens
     system,
     // OpenAI's JSON mode requires the word "JSON" in the input itself, not only the instructions.
     messages: [{ role: 'user', content: `${user}\n\nAnswer in JSON.` }],
-    effort: 'minimal',
+    effort: 'none',
     maxTokens,
     json: true,
   });

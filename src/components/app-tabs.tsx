@@ -21,7 +21,7 @@ export default function AppTabs() {
       >
         <NativeTabs.Trigger name="index">
           <NativeTabs.Trigger.Label>Today</NativeTabs.Trigger.Label>
-          <NativeTabs.Trigger.Icon sf="sun.max" md="today" />
+          <NativeTabs.Trigger.Icon sf="checklist" md="checklist" />
         </NativeTabs.Trigger>
         <NativeTabs.Trigger name="week">
           <NativeTabs.Trigger.Label>Week</NativeTabs.Trigger.Label>

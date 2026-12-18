@@ -1,7 +1,7 @@
 // The coach chat: the Coach tab, and (with `onboarding`) the full-screen first-run flow.
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { CalendarOffer } from '@/components/calendar-offer';
 import { CoachAvatar } from '@/components/coach-avatar';
@@ -17,6 +17,7 @@ import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, Pill, Row, Screen } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
 import { recentDetails } from '@/lib/area-detail';
@@ -77,6 +78,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [calendarDone, setCalendarDone] = useState(-1);
   const list = useRef<FlatList<ChatMessage>>(null);
+  // While typing, the header tucks away so the chat and the text bar get the room.
+  const typing = useKeyboardVisible();
 
   const today = dateKey();
   const thread = tab === 'checkin' ? (data.checkins[today] ?? []) : data.coachThread;
@@ -149,7 +152,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
     return () => clearTimeout(t);
-  }, [thread.length, busy]);
+  }, [thread.length, busy, typing]);
 
   // Onboarding: once the life map and "make it yours" are saved (and they're signed in, when accounts
   // are on), the first session opens from their map without another tap.
@@ -301,16 +304,32 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     <Screen scroll={false}>
       {/* Screen keeps all of this above the keyboard. */}
       <View style={styles.flex}>
-        {onboarding && <SetupBar onBack={busy ? undefined : () => setRevisit('influences')} />}
-        {thread.length > 0 && <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />}
-        {!onboarding && (
-          <Row style={styles.header}>
+        {onboarding && !typing && <SetupBar onBack={busy ? undefined : () => setRevisit('influences')} />}
+        {thread.length > 0 && !typing && <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />}
+        {!onboarding && !typing && (
+          // One row that scrolls sideways if it doesn't fit, so it never wraps onto the chat.
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            style={styles.headerScroll}
+            contentContainerStyle={styles.header}>
             <Pill label="Coach" selected={tab === 'coach'} onPress={() => setTab('coach')} />
             <Pill label="Today's check-in" selected={tab === 'checkin'} onPress={() => setTab('checkin')} />
             {tab === 'coach' && data.profile && (
               <Pill label="Weekly review" onPress={() => send("Let's do my weekly review.", 'review')} />
             )}
-          </Row>
+            {tab === 'coach' && thread.length > 0 && (
+              <Pill
+                label="New conversation"
+                onPress={() =>
+                  confirm('Start a new conversation?', 'Your Vision Profile and habits are kept.', () =>
+                    setCoachThread([]),
+                  )
+                }
+              />
+            )}
+          </ScrollView>
         )}
 
         <FlatList
@@ -367,31 +386,20 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           }
         />
 
-        {thread.length > 0 && (
-          <View style={styles.composer}>
-            <TextInput
-              style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-              placeholder="Type, or tap 🎙 to talk"
-              placeholderTextColor={theme.textSecondary}
-              value={draft}
-              onChangeText={setDraft}
-              multiline
-              maxLength={4000}
-            />
-            <MicButton disabled={busy} onText={(t) => setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t))} />
-            <Button label="Send" onPress={() => send(draft)} disabled={busy || !draft.trim()} />
-          </View>
-        )}
-        {tab === 'coach' && !onboarding && thread.length > 0 && (
-          <Button
-            label="New conversation"
-            kind="secondary"
-            small
-            onPress={() =>
-              confirm('Start a new conversation?', 'Your Vision Profile and habits are kept.', () => setCoachThread([]))
-            }
+        {/* Always there, even before the first message, so they can just start typing. */}
+        <View style={styles.composer}>
+          <TextInput
+            style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
+            placeholder="Type, or tap 🎙 to talk"
+            placeholderTextColor={theme.textSecondary}
+            value={draft}
+            onChangeText={setDraft}
+            multiline
+            maxLength={4000}
           />
-        )}
+          <MicButton disabled={busy} onText={(t) => setDraft((d) => (d.trim() ? `${d.trim()} ${t}` : t))} />
+          <Button label="Send" onPress={() => send(draft)} disabled={busy || !draft.trim()} />
+        </View>
       </View>
     </Screen>
   );
@@ -399,7 +407,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { paddingBottom: Spacing.two },
+  headerScroll: { flexGrow: 0 },
+  header: { gap: Spacing.two, paddingBottom: Spacing.two, alignItems: 'center' },
   messages: { gap: Spacing.two, paddingVertical: Spacing.two },
   thinking: { paddingVertical: Spacing.two, alignItems: 'center' },
   composer: {
