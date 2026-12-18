@@ -340,6 +340,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           contentContainerStyle={styles.messages}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
+          // Open at the latest message, and follow new ones as they arrive.
+          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={
             <Intro tab={tab} hasProfile={!!data.profile} hasHabits={data.habits.length > 0} onStart={send} />
           }
