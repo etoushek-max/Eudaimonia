@@ -67,7 +67,7 @@ assert.equal(recentWindow([{ role: 'assistant', content: 'hi' }, { role: 'user',
 console.log('daily tests passed');
 
 // Progress helpers live with the other progress code but are tested here with the home screen's.
-import { showingUp, thenVsNow } from '../src/lib/progress';
+import { areaProgress, showingUp, theoOnArea, thenVsNow } from '../src/lib/progress';
 const log = {
   '2026-12-10': { h1: 'done' as const },
   '2026-12-11': { h1: 'done' as const },
@@ -129,3 +129,31 @@ console.log('progress helper tests passed');
 }
 
 console.log('commitments ok');
+
+// Progress for one life-map area: scores over time, its habits and tasks, and Theo's line.
+{
+  const map = (scores: Record<string, number>, takenAt: string) => ({ scores, scale: 'potential' as const, focus: ['Body'], whyNow: '', takenAt });
+  const walk = { id: 'h1', name: 'Walk', area: 'Body' as const, time: '', when: '', tiny: '', obstacle: '', createdAt: '' };
+  const plan: PlanItem[] = [
+    { id: 'p1', title: 'Book physio', area: 'Body', date: '2026-12-10', time: '', done: true },
+    { id: 'p2', title: 'Buy shoes', area: 'Body', date: '2026-12-22', time: '', done: false },
+    { id: 'p3', title: 'Call Mum', area: 'Relationships', date: '2026-12-10', time: '', done: true },
+  ];
+  const data = {
+    lifeMaps: [map({ Body: 4, Career: 5 }, '2026-11-19T00:00:00Z'), map({ Body: 6, Career: 5 }, '2026-12-17T00:00:00Z')],
+    habits: [walk],
+    log: { '2026-12-15': { h1: 'done' as const }, '2026-12-16': { h1: 'missed' as const }, '2026-12-17': { h1: 'done' as const } },
+    plan,
+  };
+  const body = areaProgress('Body', data, '2026-12-19');
+  assert.deepEqual(body.scores.map((s) => s.score), [4, 6]);
+  assert.ok(body.focus);
+  assert.equal(body.habitsDone, 2);
+  assert.deepEqual(body.tasksDone.map((t) => t.id), ['p1']);
+  assert.deepEqual(body.tasksAhead.map((t) => t.id), ['p2']);
+  assert.equal(theoOnArea('Body', body), "Body has gone from 4 to 6. You've put in 3 steps here so far. Want to work out the next step together?");
+  const career = areaProgress('Career', data, '2026-12-19');
+  assert.equal(career.habits.length + career.tasksDone.length, 0);
+  assert.ok(theoOnArea('Career', career).startsWith('You gave Career a 5 out of 10. Nothing is working on it yet.'));
+  console.log('area progress ok');
+}

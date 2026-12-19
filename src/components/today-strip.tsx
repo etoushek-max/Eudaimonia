@@ -1,5 +1,6 @@
 // Top of Theo's home: today's habits and planned actions in one tap-to-open strip, so the chat keeps the room.
 // Tick things off here, or just tell Theo ("did my walk") and he ticks them off for you.
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -90,6 +91,16 @@ export function TodayStrip() {
             </View>
           </Pressable>
         ))}
+      {open && (
+        <Pressable
+          accessibilityRole="link"
+          onPress={() => router.push('/week')}
+          style={({ pressed }) => [styles.row, pressed && { opacity: 0.6 }]}>
+          <ThemedText type="smallBold" style={{ color: theme.accent }}>
+            Open calendar ›
+          </ThemedText>
+        </Pressable>
+      )}
     </View>
   );
 }

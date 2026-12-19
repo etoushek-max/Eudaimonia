@@ -86,7 +86,7 @@ export function Bubble({ message }: { message: ChatMessage }) {
       )}
       {hadPlan && (
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ✓ Week plan saved, see This week in Me
+          ✓ Week plan saved to your calendar
         </ThemedText>
       )}
       {hadLog && (

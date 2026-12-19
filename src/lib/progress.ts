@@ -1,6 +1,6 @@
 import { dateKey, lastNDays } from './dates';
-import type { Area, Habit, HabitLog, LogStatus } from './types';
-import { isScheduled } from './week';
+import type { AppData, Area, Habit, HabitLog, LogStatus } from './types';
+import { isScheduled, type PlanItem } from './week';
 
 export interface HabitStats {
   days: { key: string; status: LogStatus | null; scheduled: boolean }[];
@@ -109,4 +109,62 @@ export function thenVsNow<K extends string>(
     .filter((k) => typeof first[k] === 'number' && typeof latest[k] === 'number')
     .map((k) => ({ key: k, then: first[k]!, now: latest[k]!, change: latest[k]! - first[k]! }))
     .sort((a, b) => b.change - a.change);
+}
+
+/** Everything Progress shows for one life-map area: its scores over time, habits and tasks. */
+export interface AreaProgress {
+  /** Every life map's score for this area on the latest map's scale, oldest first. */
+  scores: { takenAt: string; score: number }[];
+  focus: boolean;
+  habits: Habit[];
+  /** Times any of its habits was done. */
+  habitsDone: number;
+  /** One-off tasks done in this area, newest first. */
+  tasksDone: PlanItem[];
+  /** Tasks still to do from today on, soonest first. */
+  tasksAhead: PlanItem[];
+}
+
+/**
+ * Habits and tasks are filed under the coach's areas (Body, Time & attention, Relationships, Other),
+ * so they match a life-map area only where the names are the same.
+ */
+export function areaProgress(
+  area: string,
+  data: Pick<AppData, 'lifeMaps' | 'habits' | 'log' | 'plan'>,
+  today: string = dateKey(),
+): AreaProgress {
+  const latest = data.lifeMaps.at(-1);
+  const scale = latest?.scale ?? 'satisfaction';
+  const habits = data.habits.filter((h) => h.area === area);
+  const ids = new Set(habits.map((h) => h.id));
+  const inArea = data.plan.filter((p) => p.area === area);
+  return {
+    scores: data.lifeMaps
+      .filter((m) => (m.scale ?? 'satisfaction') === scale && typeof m.scores[area] === 'number')
+      .map((m) => ({ takenAt: m.takenAt, score: m.scores[area] })),
+    focus: latest?.focus.includes(area) ?? false,
+    habits,
+    habitsDone: Object.values(data.log).reduce(
+      (n, day) => n + Object.entries(day).filter(([id, s]) => ids.has(id) && s === 'done').length,
+      0,
+    ),
+    tasksDone: inArea.filter((p) => p.done).sort((a, b) => b.date.localeCompare(a.date)),
+    tasksAhead: inArea.filter((p) => !p.done && p.date >= today).sort((a, b) => a.date.localeCompare(b.date)),
+  };
+}
+
+/** Theo's line at the top of an area's page, from what's actually there. */
+export function theoOnArea(area: string, p: AreaProgress): string {
+  const first = p.scores[0]?.score;
+  const now = p.scores.at(-1)?.score;
+  const did = p.habitsDone + p.tasksDone.length;
+  const work = did > 0 ? ` You've put in ${did} ${did === 1 ? 'step' : 'steps'} here so far.` : '';
+  if (first !== undefined && now !== undefined && p.scores.length > 1 && now > first)
+    return `${area} has gone from ${first} to ${now}.${work} Want to work out the next step together?`;
+  if (did === 0)
+    return now !== undefined
+      ? `You gave ${area} a ${now} out of 10. Nothing is working on it yet. Ask me and we'll find one small step.`
+      : `Nothing is working on ${area} yet. Ask me and we'll find one small step.`;
+  return `${work.trim()} Ask me how to take it further.`;
 }

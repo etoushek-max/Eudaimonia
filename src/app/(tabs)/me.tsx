@@ -73,13 +73,13 @@ export default function MeScreen() {
 
       <Card>
         <Row style={styles.between}>
-          <ThemedText type="smallBold">My week</ThemedText>
+          <ThemedText type="smallBold">Calendar</ThemedText>
           <ThemedText type="small" themeColor="textSecondary">
             {thisWeek.length === 0 ? 'Nothing planned yet' : `${left} still to do`}
           </ThemedText>
         </Row>
         <Row>
-          <Button label="See my week" kind="secondary" small onPress={() => router.push('/week')} />
+          <Button label="Open calendar" kind="secondary" small onPress={() => router.push('/week')} />
           <Button label="Plan it with Theo" kind="secondary" small onPress={() => talk('plan')} />
         </Row>
       </Card>

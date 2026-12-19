@@ -52,6 +52,8 @@ const OPENER_KEY = 'eudaimonia:opener-day';
 export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const params = useLocalSearchParams<{
     start?: string;
+    /** With start=improve: the life-map area to grow (from its Progress page). */
+    area?: string;
     lifemap?: string;
     influences?: string;
   }>();
@@ -177,9 +179,14 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     }
   };
 
-  // Deep links: ?start=review (Progress screen), ?start=plan (Week screen)
+  // Deep links: ?start=plan (Me, calendar), ?start=improve&area=Body (an area's Progress page), ?start=review
   useEffect(() => {
-    if ((params.start === 'review' || params.start === 'plan') && !busy) {
+    if (params.start === 'improve' && !busy) {
+      // The area comes from the URL: only one on their life map is sent to the coach.
+      const area = params.area && typeof data.lifeMaps.at(-1)?.scores[params.area] === 'number' ? params.area : null;
+      router.setParams({ start: undefined, area: undefined });
+      if (area) send(`How can I improve my ${area}?`);
+    } else if ((params.start === 'review' || params.start === 'plan') && !busy) {
       const start = params.start;
       router.setParams({ start: undefined });
       if (start === 'review') send("Let's do my weekly review.", 'review');
