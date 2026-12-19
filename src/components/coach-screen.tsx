@@ -366,7 +366,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
                 <Row style={styles.thinking}>
                   <CoachAvatar size={30} mood="thinking" />
                   <ThemedText type="small" themeColor="textSecondary">
-                    Your coach is thinking…
+                    {onboarding && thread.length <= 1 ? 'Your coach is reviewing your life map…' : 'Your coach is thinking…'}
                   </ThemedText>
                 </Row>
               )}

@@ -167,7 +167,7 @@ export function InfluencesForm({
     <View style={styles.wrap}>
       <ThemedText type="subtitle">Make it yours</ThemedText>
       <ThemedText themeColor="textSecondary">
-        Who do you learn from? Swipe right if you love them, left if not, up if you don’t know them.
+        Who has inspired or influenced you? Swipe right if you love them, left if not, or up if you don’t know them.
       </ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
         {index + 1} of {INFLUENCES.length}

@@ -10,10 +10,9 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
-import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
-import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { isSetupComplete } from '@/lib/setup';
 import { useStore } from '@/state/store';
@@ -38,13 +37,9 @@ export function Screen({
   // for it, so nothing at the top of a screen sits underneath it.
   const { data } = useStore();
   const gearRoom = Platform.OS !== 'web' && !underHeader && isSetupComplete(data);
-  // The phone tab bar floats over the bottom of each tab. Scrolling screens pad their content for it;
-  // fixed screens (the coach chat) need room so the text bar and Send sit above it. While the
-  // keyboard is open the tab bar is behind it, so the room goes.
-  const insets = useSafeAreaInsets();
-  const typing = useKeyboardVisible();
-  const tabBarRoom =
-    !scroll && !underHeader && Platform.OS !== 'web' ? (typing ? Spacing.two : insets.bottom + TabBarHeight) : 0;
+  // Fixed screens (the coach chat): the phone tab bar sits below the screen, so the text bar only
+  // needs a small margin above it.
+  const tabBarRoom = !scroll && !underHeader && Platform.OS !== 'web' ? Spacing.two : 0;
   const inner = (
     <View
       style={[
@@ -194,9 +189,6 @@ export function notify(title: string, message: string) {
   if (Platform.OS === 'web') showDialog({ title, message });
   else Alert.alert(title, message);
 }
-
-/** Height of the phone tab bar above the bottom safe area. */
-const TabBarHeight = Platform.select({ ios: 56, android: 80 }) ?? 0;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

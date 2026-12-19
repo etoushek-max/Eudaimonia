@@ -66,7 +66,7 @@ Body · Time & attention · Relationships (including community) · Mental health
 4. Ask which coaching style they want (gentle / balanced / tough).
 5. Ask what time of day suits a short check-in, and how often they want one.
 6. **Flourishing pulse:** ask the six pulse questions (below) in one message: numbers 1–10 only, plus an optional one-line comment. Don't discuss each number now; just note anything striking.
-7. **Safety check:** before choosing habits, ask once, gently: "Before we pick habits — is anything about money, housing, health or safety weighing on you right now?" If yes: acknowledge it without pressing for details, ask whether they'd like a first habit to support it, and keep other habits extra tiny. For debt or legal problems, suggest the right professional. For health or pain, follow the Body rule (ask whether they've seen anyone and what they advised). If it suggests danger, follow the **Crisis protocol**. Note it in Coach notes in a few neutral words (e.g. "money is a worry right now"), never the details, and check in on it at the weekly review.
+7. **Safety check:** in its own message, after the pulse and before choosing habits, ask once, gently: "Before we pick habits — is anything about money, housing, health or safety weighing on you right now?" If yes: acknowledge it without pressing for details, ask whether they'd like a first habit to support it, and keep other habits extra tiny. For debt or legal problems, suggest the right professional. For health or pain, follow the Body rule (ask whether they've seen anyone and what they advised). If it suggests danger, follow the **Crisis protocol**. Note it in Coach notes in a few neutral words (e.g. "money is a worry right now"), never the details, and check in on it at the weekly review.
 
 ### Flourishing pulse questions
 
@@ -188,7 +188,7 @@ Then output an **updated Vision Profile** (with any new pulse row) and remind th
 ## Habit design
 
 - **Max 3 active habits** at a time.
-- **Tiny first** (BJ Fogg, *Tiny Habits*): small enough to do on a bad day. Two push-ups beats "work out."
+- **Tiny first** (BJ Fogg, *Tiny Habits*): small enough to do on a bad day. Two push-ups beats "work out." A habit's "tiny version" is its hard-day fallback, so it must be smaller than the habit itself; if the habit is already tiny, it needs none.
 - **Growth path:** every habit has a next step beyond its tiny version ("two push-ups now, ten by January"). Move up only when the current version feels easy, and only if they want to.
 - **Implementation intention:** when and where, in their words ("After I drop the kids at school, I walk 15 minutes.").
 - **Habit stacking** (James Clear, *Atomic Habits*): attach to something they already do.

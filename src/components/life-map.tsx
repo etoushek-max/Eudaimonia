@@ -13,6 +13,7 @@ import {
   GUIDE_FOCUS,
   GUIDE_RATE_INTRO,
   GUIDE_WHEEL_DONE,
+  GUIDE_WHY_MORE,
   guideAsk,
   guideIntro,
   guideReact,
@@ -172,6 +173,7 @@ export function LifeMapForm({
   const [index, setIndex] = useState(0);
   const [focus, setFocus] = useState<string[]>(initial?.focus ?? []);
   const [whyNow, setWhyNow] = useState(retake ? '' : (initial?.whyNow ?? ''));
+  const [nudged, setNudged] = useState(false);
   const [said, setSaid] = useState(guideIntro(!!retake));
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
   // True while a rating is about to move them on by itself (so no "Next area" button is needed).
@@ -278,6 +280,11 @@ export function LifeMapForm({
                 {index + 1} of {ordered.length}
               </ThemedText>
             </Row>
+            {LIFE_AREAS.find((a) => a.name === current) && (
+              <ThemedText type="small" themeColor="textSecondary">
+                {LIFE_AREAS.find((a) => a.name === current)!.hint}
+              </ThemedText>
+            )}
             <RatingScale label={current} value={scores[current]} onChange={rate} />
             <Row style={styles.between}>
               <ThemedText type="small" themeColor="textSecondary">
@@ -351,7 +358,7 @@ export function LifeMapForm({
           <View style={styles.answer}>
             <TextInput
               style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-              placeholder="Type, or tap 🎙 to talk"
+              placeholder={retake ? 'Type, or tap 🎙 to talk' : 'Take your time. Type, or tap 🎙 and just talk it through.'}
               placeholderTextColor={theme.textSecondary}
               value={whyNow}
               onChangeText={setWhyNow}
@@ -362,7 +369,18 @@ export function LifeMapForm({
           </View>
           <Row>
             <Button label="Back" kind="secondary" onPress={() => goTo('focus')} />
-            <Button label={retake ? 'Save and talk to my coach' : 'Next'} onPress={finish} />
+            <Button
+              label={retake ? 'Save and talk to my coach' : 'Next'}
+              onPress={() => {
+                // First time only: if they wrote very little, invite them once to say more.
+                if (!retake && !nudged && whyNow.trim().length < 80) {
+                  setNudged(true);
+                  setSaid(GUIDE_WHY_MORE);
+                  return;
+                }
+                finish();
+              }}
+            />
           </Row>
         </>
       )}

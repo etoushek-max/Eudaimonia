@@ -137,7 +137,7 @@ function HabitCard({
       </Row>
       {habit.tiny ? (
         <ThemedText type="small" themeColor="textSecondary">
-          Tiny version: {habit.tiny}
+          On a hard day: {habit.tiny}
         </ThemedText>
       ) : null}
       {habit.nextStep ? (

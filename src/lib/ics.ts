@@ -41,7 +41,7 @@ export function buildIcs(habits: Habit[], discreet = false, items: PlanItem[] = 
       ? 'Open Eudaimonia to check in.'
       : [
           h.when && `Plan: ${h.when}`,
-          h.tiny && `Tiny version: ${h.tiny}`,
+          h.tiny && `On a hard day: ${h.tiny}`,
           h.obstacle && `If it gets hard: ${h.obstacle}`,
         ]
           .filter(Boolean)

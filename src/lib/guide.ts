@@ -21,7 +21,7 @@ const AREA_LINES: Record<string, string> = {
 export function guideIntro(retake: boolean): string {
   return retake
     ? 'Welcome back, friend. Let us see how your life looks now. Keep the areas that still matter to you, and add or drop any.'
-    : `Welcome, friend. I am ${GUIDE_NAME}. Long ago, Aristotle called the good life eudaimonia: becoming fully who you are. Let us sketch yours. First, tap the parts of life you care about.`;
+    : `Welcome, friend. My name is ${GUIDE_NAME}, and I'll be your head coach. The ancient Greeks used the word eudaimonia to describe a life that flourishes, and that's what I'm here to help you create. Our coaching is built on expert advice from real human coaches and is designed to get you results quickly.\n\nLet's start by identifying the parts of your life you most want to improve.`;
 }
 
 export function guidePicked(area: string, custom: boolean): string {
@@ -58,5 +58,9 @@ const GUIDE_PERSONAL = 'I will use this to give you the most personalised coachi
 export function guideWhy(retake: boolean): string {
   return retake
     ? `Tell me: what keeps you coming back to this work? ${GUIDE_PERSONAL}`
-    : `What brought you here today? ${GUIDE_PERSONAL}`;
+    : `What brought you here today? Take two or three minutes and tell me what's really going on: what feels hard right now, and what you're hoping will change. The more openly you share, the better I can coach you. Nothing here is judged, and it stays private to you.`;
 }
+
+/** When their answer is very short: one gentle nudge to say more (they can still go on). */
+export const GUIDE_WHY_MORE =
+  'Thank you. Could you tell me a little more? Even a few more sentences about what is going on helps me coach you well. Or tap Next again to carry on.';
