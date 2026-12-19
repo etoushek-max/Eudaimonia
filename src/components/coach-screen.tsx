@@ -25,7 +25,14 @@ import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
 import { recentDetails } from '@/lib/area-detail';
 import { extractChoices } from '@/lib/choices';
-import { dailyOpener, extractHabitLog, recentWindow } from '@/lib/daily';
+import {
+  dailyOpener,
+  extractCommitments,
+  extractHabitLog,
+  extractPlanDone,
+  newCommitments,
+  recentWindow,
+} from '@/lib/daily';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
@@ -36,6 +43,7 @@ import type { ChatMessage } from '@/lib/types';
 import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
 import { HOME } from '@/lib/routes';
 import { useAuth } from '@/state/auth';
+import { useReminders } from '@/state/reminders';
 import { useStore } from '@/state/store';
 
 // The day Theo last opened a check-in, on this device (so he greets once a day, not on every visit).
@@ -58,7 +66,10 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     setWeekPlan,
     setInfluences,
     addPulse,
+    addPlanItem,
+    togglePlanItem,
   } = useStore();
+  const { markTalked } = useReminders();
   // Onboarding "← Back" after the map is saved (sign-in or first session): revisit an earlier step.
   const [revisit, setRevisit] = useState<'map' | 'influences' | null>(null);
   // First-time onboarding: life map first, then "Make it yours", then the first session.
@@ -91,7 +102,12 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       AsyncStorage.getItem(OPENER_KEY).then((day) => {
         if (cancelled || day === today) return;
         AsyncStorage.setItem(OPENER_KEY, today).catch(() => {});
-        const opener = dailyOpener({ habits: data.habits, log: data.log, profileUpdatedAt: data.profileUpdatedAt });
+        const opener = dailyOpener({
+          habits: data.habits,
+          log: data.log,
+          plan: data.plan,
+          profileUpdatedAt: data.profileUpdatedAt,
+        });
         setCoachThread([...data.coachThread, { role: 'assistant', content: opener }]);
       });
       return () => {
@@ -112,6 +128,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     const content = text.trim();
     if (!content || busy) return;
     const messages: ChatMessage[] = [...thread, { role: 'user', content }];
+    markTalked();
     await run(messages, mode, newMap, newInfluences, newPulse);
   };
 
@@ -150,6 +167,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       if (plan?.length) setWeekPlan(plan);
       // "Did my walk": the coach ticks habits off for them.
       for (const { id, status } of extractHabitLog(reply.text, data.habits)) setStatus(id, status);
+      for (const id of extractPlanDone(reply.text, data.plan, data.habits)) togglePlanItem(id);
+      // "I'll call Mum tomorrow": saved to their week, so reminders can follow up.
+      for (const item of newCommitments(extractCommitments(reply.text), data.plan)) addPlanItem(item);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {

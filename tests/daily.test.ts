@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict';
 
 import { extractChoices } from '../src/lib/choices';
-import { CONTEXT_MESSAGES, dailyOpener, extractHabitLog, recentWindow, withoutHabitLog } from '../src/lib/daily';
+import {
+  CONTEXT_MESSAGES,
+  dailyOpener,
+  extractCommitments,
+  extractHabitLog,
+  extractPlanDone,
+  newCommitments,
+  recentWindow,
+  withoutHabitLog,
+} from '../src/lib/daily';
+import type { PlanItem } from '../src/lib/week';
 import type { ChatMessage, Habit } from '../src/lib/types';
 
 const habit = (id: string, name: string, days?: number[]): Habit =>
@@ -42,7 +52,7 @@ assert.deepEqual(extractHabitLog(reply, [walk, breathe]), [
   { id: 'h2', status: 'missed' },
 ]);
 assert.deepEqual(extractHabitLog('No block here', [walk]), []);
-assert.deepEqual(withoutHabitLog(reply), { text: 'Nice work!', hadLog: true });
+assert.deepEqual(withoutHabitLog(reply), { text: 'Nice work!', hadLog: true, hadCommitments: false });
 
 // Context window: capped, and starts with their message.
 const long: ChatMessage[] = Array.from({ length: 100 }, (_, i) => ({
@@ -75,3 +85,47 @@ assert.deepEqual(thenVsNow({ Body: 4, Money: 6 }, { Body: 6, Money: 5, Career: 3
   { key: 'Money', then: 6, now: 5, change: -1 },
 ]);
 console.log('progress helper tests passed');
+
+// Commitments: "I'll call Mum tomorrow" becomes a plan item Theo follows up on.
+{
+  const sat = new Date(2026, 11, 19, 10, 0); // Saturday
+  const reply =
+    'Love it.\n\n```\n# Commitments\n- tomorrow 18:00 | Call Mum | Relationships\n- today | Book the dentist\n- monday 7:30 | Gym class | Body\n- 2027-03-01 | Too far | Body\n- someday | Never | Body\n- tomorrow | call mum\n```';
+  const got = extractCommitments(reply, sat);
+  assert.deepEqual(got, [
+    { title: 'Call Mum', area: 'Relationships', date: '2026-12-20', time: '18:00' },
+    { title: 'Book the dentist', area: 'Other', date: '2026-12-19', time: '' },
+    { title: 'Gym class', area: 'Body', date: '2026-12-21', time: '07:30' },
+  ]);
+  assert.equal(extractCommitments('```\n# Commitments\n- saturday | Run\n```', sat)[0].date, '2026-12-19');
+  assert.equal(extractCommitments('no block', sat).length, 0);
+  const plan: PlanItem[] = [{ id: 'p1', title: 'call mum', area: 'Relationships', date: '2026-12-20', time: '', done: false }];
+  assert.deepEqual(
+    newCommitments(got, plan).map((c) => c.title),
+    ['Book the dentist', 'Gym class'],
+  );
+  assert.deepEqual(withoutHabitLog(reply), { text: 'Love it.', hadLog: false, hadCommitments: true });
+}
+
+// Plan items ticked from chat ("called Mum"): today's open ones only; habits keep their own names.
+{
+  const plan: PlanItem[] = [
+    { id: 'p1', title: 'Call Mum', area: 'Relationships', date: '2026-12-19', time: '', done: false },
+    { id: 'p2', title: 'Call Mum', area: 'Relationships', date: '2026-12-20', time: '', done: false },
+    { id: 'p3', title: 'Book dentist', area: 'Other', date: '2026-12-19', time: '', done: true },
+  ];
+  const log = '```\n# Habit log\n- Call Mum | done\n- Book dentist | done\n- Evening walk | done\n```';
+  const walk = { id: 'h9', name: 'Evening walk', area: 'Body' as const, time: '', when: '', tiny: '', obstacle: '', createdAt: '' };
+  assert.deepEqual(extractPlanDone(log, plan, [walk], '2026-12-19'), ['p1']);
+  assert.deepEqual(extractPlanDone(log.replace('Mum | done', 'Mum | missed'), plan, [], '2026-12-19'), []);
+}
+
+// The opener names today's unfinished plan items too.
+{
+  const evening = new Date(2026, 11, 19, 19, 0);
+  const plan: PlanItem[] = [{ id: 'p1', title: 'Call Mum', area: 'Relationships', date: '2026-12-19', time: '', done: false }];
+  const text = dailyOpener({ habits: [], log: {}, plan, profileUpdatedAt: new Date(2026, 11, 18).toISOString(), now: evening });
+  assert.ok(text.includes('Did you get to Call Mum?'), text);
+}
+
+console.log('commitments ok');

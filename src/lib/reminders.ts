@@ -172,6 +172,13 @@ const CHECKIN_DEFAULTS = [
   'How did your plan hold up today?',
 ];
 
+/** The evening check-in for a day with things they planned or promised: "Today's plan: Call Mum. Did it happen?" */
+export function followUp(titles: string[]): string {
+  if (!titles.length) return '';
+  const text = `Today's plan: ${titles.join(', ')}. ${titles.length === 1 ? 'Did it happen?' : 'How did it go?'}`;
+  return text.length <= MAX_LINE ? text : `You had ${titles.length} things planned today. How did they go?`;
+}
+
 const minutes = (hhmm: string) => {
   const [h, m] = hhmm.split(':').map(Number);
   return h * 60 + m;
@@ -256,13 +263,18 @@ export function planReminders(input: PlanInput): Reminder[] {
             ? i % 2 === 0
             : false;
     const checkedInToday = key === today && answered.has(today);
-    if (often && habits.length > 0 && !checkedInToday && (!backOff || i % 2 === 1)) {
-      const text = l?.checkins[i % Math.max(1, l.checkins.length)] || CHECKIN_DEFAULTS[i % CHECKIN_DEFAULTS.length];
+    // Things they planned or promised Theo for that day: the check-in asks about them by name.
+    const promised = plan.filter((p) => p.date === key && !p.done).map((p) => p.title);
+    if (often && (habits.length > 0 || promised.length > 0) && !checkedInToday && (!backOff || i % 2 === 1)) {
+      const text =
+        followUp(promised) ||
+        l?.checkins[i % Math.max(1, l.checkins.length)] ||
+        CHECKIN_DEFAULTS[i % CHECKIN_DEFAULTS.length];
       day.push({
         id: `checkin-${key}`,
         kind: 'checkin',
         at: at(key, s.checkinTime),
-        title: hide ? 'Eudaimonia' : 'Your check-in',
+        title: hide ? 'Eudaimonia' : 'Theo',
         body: hide ? 'Your check-in is ready.' : text,
         url: '/',
       });
@@ -314,9 +326,9 @@ export function planReminders(input: PlanInput): Reminder[] {
           id: `coach-${key}`,
           kind: 'coach',
           at: at(key, nudge.time),
-          title: 'From your coach',
+          title: 'Theo',
           body: nudge.text,
-          url: '/coach',
+          url: '/',
         });
     }
 

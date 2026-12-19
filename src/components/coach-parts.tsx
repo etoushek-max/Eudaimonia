@@ -59,13 +59,13 @@ export function Bubble({ message }: { message: ChatMessage }) {
   const theme = useTheme();
   const mine = message.role === 'user';
   const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
-  const { text: withoutLog, hadLog } = withoutHabitLog(withoutVision);
+  const { text: withoutLog, hadLog, hadCommitments } = withoutHabitLog(withoutVision);
   const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutLog);
   // Removing blocks can leave runs of blank lines between the coach's sentences.
   const text = withoutPulseRequest(withoutChoices(withoutPlan))
     .replace(/\n\s*\n\s*\n/g, '\n\n')
     .trim();
-  if (!text && !hadProfile && !hadPlan && !hadLog) return null;
+  if (!text && !hadProfile && !hadPlan && !hadLog && !hadCommitments) return null;
   const bubble = (
     <View
       style={[
@@ -92,6 +92,11 @@ export function Bubble({ message }: { message: ChatMessage }) {
       {hadLog && (
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
           ✓ Ticked off on Today
+        </ThemedText>
+      )}
+      {hadCommitments && (
+        <ThemedText type="smallBold" style={{ color: theme.accent }}>
+          ✓ Added to your week. Theo will check in on it
         </ThemedText>
       )}
     </View>

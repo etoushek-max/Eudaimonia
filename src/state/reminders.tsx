@@ -26,6 +26,8 @@ import { authHeader } from '@/lib/supabase';
 import { useStore } from '@/state/store';
 
 const LINES_KEY = 'eudaimonia:reminder-lines';
+/** Days they wrote to Theo (on this phone), so a chat counts as checking in. */
+const TALKED_KEY = 'eudaimonia:talked-days';
 /** Don't ask the coach again within this long after a failed attempt. */
 const RETRY_MS = 10 * 60 * 1000;
 
@@ -39,6 +41,8 @@ interface Reminders {
   /** Ask the phone for permission and turn reminders on. False if they said no. */
   enable: () => Promise<boolean>;
   update: (patch: Partial<ReminderSettings>) => void;
+  /** They wrote to Theo today: no evening check-in needed, and no back-off. */
+  markTalked: () => void;
 }
 
 const ReminderContext = createContext<Reminders | null>(null);
@@ -51,6 +55,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   const [wake, setWake] = useState(0);
   const lastTry = useRef(0);
   const writing = useRef(false);
+  const [talked, setTalked] = useState<string[]>([]);
 
   useReminderTaps(loaded);
 
@@ -59,6 +64,22 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     AsyncStorage.getItem(LINES_KEY)
       .then((raw) => raw && setLines(JSON.parse(raw) as ReminderLines))
       .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    AsyncStorage.getItem(TALKED_KEY)
+      .then((raw) => raw && setTalked(JSON.parse(raw) as string[]))
+      .catch(() => undefined);
+  }, []);
+
+  const markTalked = useCallback(() => {
+    const day = dateKey();
+    setTalked((days) => {
+      if (days.includes(day)) return days;
+      const next = [...days, day].slice(-14);
+      AsyncStorage.setItem(TALKED_KEY, JSON.stringify(next)).catch(() => undefined);
+      return next;
+    });
   }, []);
 
   // Re-plan each time the app comes back to the foreground (a new day, a check-in done elsewhere).
@@ -113,8 +134,9 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     const days = new Set<string>();
     for (const [d, msgs] of Object.entries(data.checkins)) if (msgs.length) days.add(d);
     for (const [d, logs] of Object.entries(data.log)) if (Object.keys(logs).length) days.add(d);
+    for (const d of talked) days.add(d);
     return days;
-  }, [data.checkins, data.log]);
+  }, [data.checkins, data.log, talked]);
 
   useEffect(() => {
     if (!notificationsSupported || !loaded) return;
@@ -146,8 +168,8 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   }, [settings, setReminders]);
 
   const value = useMemo(
-    () => ({ supported: notificationsSupported, settings, lines, scheduled, enable, update }),
-    [settings, lines, scheduled, enable, update],
+    () => ({ supported: notificationsSupported, settings, lines, scheduled, enable, update, markTalked }),
+    [settings, lines, scheduled, enable, update, markTalked],
   );
   return <ReminderContext.Provider value={value}>{children}</ReminderContext.Provider>;
 }

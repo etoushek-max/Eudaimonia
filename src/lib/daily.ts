@@ -2,8 +2,8 @@
 // Plain functions (no React), so tests run them in Node.
 
 import { dateKey } from './dates';
-import type { ChatMessage, Habit, HabitLog, LogStatus } from './types';
-import { isScheduled } from './week';
+import { AREAS, type Area, type ChatMessage, type Habit, type HabitLog, type LogStatus } from './types';
+import { isScheduled, type PlanItem } from './week';
 
 /** Days without a Vision Profile update before Theo offers to look back on the week. */
 export const LOOK_BACK_DAYS = 7;
@@ -22,14 +22,18 @@ export function dailyOpener(opts: {
   habits: Habit[];
   log: HabitLog;
   profileUpdatedAt: string | null;
+  /** One-off things they planned or promised; today's unfinished ones are named too. */
+  plan?: PlanItem[];
   now?: Date;
 }): string {
   const now = opts.now ?? new Date();
   const today = dateKey(now);
   const hour = now.getHours();
   const scheduled = opts.habits.filter((h) => isScheduled(h, today));
-  const open = scheduled.filter((h) => !opts.log[today]?.[h.id]);
-  const names = (hs: Habit[]) => hs.map((h) => h.name).join(', ');
+  const tasks = (opts.plan ?? []).filter((p) => p.date === today && !p.done).map((p) => p.title);
+  const due = [...scheduled.map((h) => h.name), ...tasks];
+  const open = [...scheduled.filter((h) => !opts.log[today]?.[h.id]).map((h) => h.name), ...tasks];
+  const names = (xs: string[]) => xs.join(', ');
 
   const updated = opts.profileUpdatedAt ? new Date(opts.profileUpdatedAt).getTime() : NaN;
   const daysSince = Number.isNaN(updated) ? 0 : Math.floor((now.getTime() - updated) / 86_400_000);
@@ -41,16 +45,16 @@ export function dailyOpener(opts: {
   }
 
   if (hour < 12) {
-    const plan = scheduled.length ? ` On your list today: ${names(scheduled)}.` : '';
+    const plan = due.length ? ` On your list today: ${names(due)}.` : '';
     return [
       `${greeting(hour)}${plan} What would make today a good day?`,
-      block('Choices', scheduled.length ? ["I'm on it", 'Today looks tricky', 'Something else on my mind'] : ['Plan my day with me', 'Something on my mind']),
+      block('Choices', due.length ? ["I'm on it", 'Today looks tricky', 'Something else on my mind'] : ['Plan my day with me', 'Something on my mind']),
     ].join('\n\n');
   }
 
   if (open.length) {
     return [
-      `${greeting(hour)} How's today going? Did you get to ${open.length === 1 ? open[0].name : `these: ${names(open)}`}?`,
+      `${greeting(hour)} How's today going? Did you get to ${open.length === 1 ? open[0] : `these: ${names(open)}`}?`,
       block('Choices', open.length === 1 ? ['Done', 'Not yet', 'Not today'] : ['Did them all', 'Some of them', 'Not today']),
     ].join('\n\n');
   }
@@ -69,26 +73,95 @@ function greeting(hour: number): string {
 // "# Habit log" block: the coach ticks off habits from what they say ("- Evening walk | done").
 const HABIT_LOG = /```[a-z]*\s*\n#\s*Habit log\s*\n([\s\S]*?)```/i;
 
-/** Habit ids and statuses from a coach reply's Habit log block (names matched loosely, case ignored). */
-export function extractHabitLog(text: string, habits: Habit[]): { id: string; status: LogStatus }[] {
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+
+function ticks(text: string, items: { id: string; name: string }[]): { id: string; status: LogStatus }[] {
   const match = text.match(HABIT_LOG);
   if (!match) return [];
-  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
   const out: { id: string; status: LogStatus }[] = [];
   for (const line of match[1].split('\n')) {
     const m = line.trim().match(/^[-*]\s*(.+?)\s*\|\s*(done|missed)\s*$/i);
     if (!m) continue;
     const name = norm(m[1]);
-    const habit = habits.find((h) => norm(h.name) === name) ?? habits.find((h) => norm(h.name).includes(name) || name.includes(norm(h.name)));
-    if (habit && !out.some((o) => o.id === habit.id)) out.push({ id: habit.id, status: m[2].toLowerCase() as LogStatus });
+    if (!name) continue;
+    const item = items.find((h) => norm(h.name) === name) ?? items.find((h) => norm(h.name).includes(name) || name.includes(norm(h.name)));
+    if (item && !out.some((o) => o.id === item.id)) out.push({ id: item.id, status: m[2].toLowerCase() as LogStatus });
   }
   return out;
 }
 
-/** The reply without its Habit log block, for the chat view. */
-export function withoutHabitLog(text: string): { text: string; hadLog: boolean } {
-  const match = text.match(HABIT_LOG);
-  return { text: (match ? text.replace(match[0], '') : text).trim(), hadLog: !!match };
+/** Habit ids and statuses from a coach reply's Habit log block (names matched loosely, case ignored). */
+export function extractHabitLog(text: string, habits: Habit[]): { id: string; status: LogStatus }[] {
+  return ticks(text, habits);
+}
+
+/** Today's unfinished plan items the coach logged as done ("called Mum"). Habits win a name clash. */
+export function extractPlanDone(text: string, plan: PlanItem[], habits: Habit[], today: string = dateKey()): string[] {
+  const habitIds = new Set(extractHabitLog(text, habits).map((t) => t.id));
+  const open = plan.filter((p) => p.date === today && !p.done);
+  return ticks(text, [...habits.filter((h) => habitIds.has(h.id)), ...open.map((p) => ({ id: p.id, name: p.title }))])
+    .filter((t) => t.status === 'done' && !habitIds.has(t.id))
+    .map((t) => t.id);
+}
+
+// "# Commitments" block: things they said they'd do ("- tomorrow 18:00 | Call Mum | Relationships").
+const COMMITMENTS = /```[a-z]*\s*\n#\s*Commitments\s*\n([\s\S]*?)```/i;
+const WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+/** Most commitments saved from one reply. */
+export const MAX_COMMITMENTS = 5;
+
+/** When a commitment is due: today, tomorrow, a weekday (the next one, today included) or a date up to 2 weeks out. */
+function dueDate(word: string, now: Date): string | null {
+  const w = word.toLowerCase();
+  const day = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (w === 'today' || w === 'tonight') return dateKey(day);
+  if (w === 'tomorrow') {
+    day.setDate(day.getDate() + 1);
+    return dateKey(day);
+  }
+  const wd = WEEKDAYS.indexOf(w.slice(0, 3));
+  if (wd >= 0 && /^[a-z]+$/.test(w)) {
+    day.setDate(day.getDate() + ((wd - day.getDay() + 7) % 7));
+    return dateKey(day);
+  }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(w)) {
+    const until = new Date(day);
+    until.setDate(until.getDate() + 14);
+    return w >= dateKey(day) && w <= dateKey(until) ? w : null;
+  }
+  return null;
+}
+
+/** Things they promised in chat, as plan items for their week (and Theo's follow-ups). */
+export function extractCommitments(text: string, now: Date = new Date()): Omit<PlanItem, 'id' | 'done'>[] {
+  const match = text.match(COMMITMENTS);
+  if (!match) return [];
+  const out: Omit<PlanItem, 'id' | 'done'>[] = [];
+  for (const line of match[1].split('\n')) {
+    const m = line.trim().match(/^[-*]\s*(\S+)\s*((?:[01]?\d|2[0-3]):[0-5]\d)?\s*\|\s*([^|]+?)\s*(?:\|\s*(.+?)\s*)?$/);
+    if (!m) continue;
+    const date = dueDate(m[1], now);
+    const title = m[3].replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 120);
+    if (!date || !title) continue;
+    const area: Area = AREAS.find((a) => a.toLowerCase() === (m[4] ?? '').toLowerCase()) ?? 'Other';
+    const time = m[2] ? m[2].padStart(5, '0') : '';
+    if (!out.some((o) => o.date === date && norm(o.title) === norm(title))) out.push({ title, area, date, time });
+  }
+  return out.slice(0, MAX_COMMITMENTS);
+}
+
+/** Commitments not already in the plan on the same day (so repeating one doesn't add it twice). */
+export function newCommitments(items: Omit<PlanItem, 'id' | 'done'>[], plan: PlanItem[]): Omit<PlanItem, 'id' | 'done'>[] {
+  return items.filter((c) => !plan.some((p) => p.date === c.date && norm(p.title) === norm(c.title)));
+}
+
+/** The reply without its Habit log and Commitments blocks, for the chat view. */
+export function withoutHabitLog(text: string): { text: string; hadLog: boolean; hadCommitments: boolean } {
+  const log = text.match(HABIT_LOG);
+  let out = log ? text.replace(log[0], '') : text;
+  const promised = out.match(COMMITMENTS);
+  if (promised) out = out.replace(promised[0], '');
+  return { text: out.trim(), hadLog: !!log, hadCommitments: !!promised };
 }
 
 /** The recent end of the conversation for the coach: at most CONTEXT_MESSAGES, starting with their message. */

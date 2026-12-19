@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { buildBrief, briefText, parseBrief } from '../src/lib/reminder-brief';
 import {
   DEFAULT_REMINDERS,
+  followUp,
   ignoredCheckins,
   inQuietHours,
   isSticking,
@@ -130,12 +131,14 @@ const lines: ReminderLines = {
   ],
 };
 r = planReminders({ ...base, settings: nudgeOn, plan: [task()], lines });
-assert.equal(r.find((x) => x.kind === 'checkin')!.body, 'How did the walk feel today?');
+// A day with a planned task asks about it by name; other days use the coach's words.
+assert.equal(r.find((x) => x.id === `checkin-${tomorrow}`)!.body, "Today's plan: Call Mum. Did it happen?");
+assert.equal(r.filter((x) => x.kind === 'checkin')[1].body, 'How did the walk feel today?');
 assert.equal(r.find((x) => x.kind === 'habit')!.body, 'School run done — corner walk?');
 assert.equal(r.find((x) => x.id === 'plan-p1')!.body, 'Mum will love hearing from you.');
 const coach = r.filter((x) => x.kind === 'coach');
 assert.equal(coach.length, 1); // the 23:00 one is in quiet hours
-assert.equal(coach[0].url, '/coach');
+assert.equal(coach[0].url, '/');
 assert.ok(!planReminders({ ...base, settings: { ...on, coachNudges: false }, lines }).some((x) => x.kind === 'coach'));
 
 const busy = Array.from({ length: 8 }, (_, i) => task({ id: `t${i}`, title: `Task ${i}` }));
@@ -220,3 +223,20 @@ assert.deepEqual(reply.plan, { p1: 'Call her' });
 assert.deepEqual(parseReply('not json', brief).checkins, []);
 
 console.log('reminders tests passed');
+
+// Follow-ups: the evening check-in names what they planned or promised that day, even with no habits.
+assert.equal(followUp([]), '');
+assert.equal(followUp(['Call Mum']), "Today's plan: Call Mum. Did it happen?");
+assert.equal(followUp(['Call Mum', 'Book dentist']), "Today's plan: Call Mum, Book dentist. How did it go?");
+assert.ok(followUp(Array(9).fill('x'.repeat(30))).startsWith('You had 9 things'));
+const promise: PlanItem = { id: 'c1', title: 'Call Mum', area: 'Relationships', date: tomorrow, time: '', done: false };
+const followed = planReminders({ ...base, habits: [], plan: [promise] });
+const tomorrowCheckin = followed.find((x) => x.id === `checkin-${tomorrow}`)!;
+assert.equal(tomorrowCheckin.body, "Today's plan: Call Mum. Did it happen?");
+assert.equal(tomorrowCheckin.title, 'Theo');
+assert.equal(followed.filter((x) => x.kind === 'checkin').length, 1); // no habits: only the day with a promise
+assert.ok(!planReminders({ ...base, habits: [], plan: [{ ...promise, done: true }] }).some((x) => x.kind === 'checkin'));
+const discreet = planReminders({ ...base, habits: [], plan: [promise], settings: { ...on, discreet: true } });
+assert.equal(discreet.find((x) => x.kind === 'checkin')!.body, 'Your check-in is ready.');
+
+console.log('follow-ups ok');
