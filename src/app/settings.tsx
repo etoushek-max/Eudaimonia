@@ -1,9 +1,8 @@
 // Settings, behind the ⚙ gear on every tab: the setup choices (life map, reminders, influences, coaching tone),
 // terms & privacy, and the user's data.
 import { router } from 'expo-router';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable } from 'react-native';
 
-import { LifeMapWheel } from '@/components/life-map';
 import { ReminderSettings } from '@/components/reminder-settings';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
@@ -51,10 +50,6 @@ export default function SettingsScreen() {
     }
   };
   if (!loaded) return <Screen underHeader>{null}</Screen>;
-  const latest = data.lifeMaps.at(-1);
-  const previous = data.lifeMaps.at(-2);
-  // Only draw the last map as an outline if it measured the same thing (potential vs. older satisfaction maps).
-  const comparable = previous && (previous.scale ?? 'satisfaction') === (latest?.scale ?? 'satisfaction') ? previous : undefined;
 
   const openTerms = () => {
     if (TERMS_URL) Linking.openURL(TERMS_URL);
@@ -63,38 +58,6 @@ export default function SettingsScreen() {
 
   return (
     <Screen underHeader>
-      <Card>
-        <ThemedText type="smallBold">Life map</ThemedText>
-        {latest ? (
-          <>
-            <View style={{ alignItems: 'center' }}>
-              <LifeMapWheel scores={latest.scores} focus={latest.focus} previous={comparable?.scores} />
-            </View>
-            <ThemedText type="small" themeColor="textSecondary">
-              Taken {new Date(latest.takenAt).toLocaleDateString()}
-              {comparable ? ` · dashed line: ${new Date(comparable.takenAt).toLocaleDateString()}` : ''}. Gold = where you
-              want to grow first; the soft light out to the dotted edge is your room for growth. Retake it every month or so to see how your life is shifting.
-            </ThemedText>
-            <Button
-              label="Update my life map"
-              kind="secondary"
-              onPress={() => router.navigate({ pathname: '/coach', params: { lifemap: 'retake' } })}
-            />
-          </>
-        ) : (
-          <>
-            <ThemedText type="small" themeColor="textSecondary">
-              Rate every part of your life in two minutes, and see it at a glance.
-            </ThemedText>
-            <Button
-              label="Take my life map"
-              kind="secondary"
-              onPress={() => router.navigate({ pathname: '/coach', params: { lifemap: 'retake' } })}
-            />
-          </>
-        )}
-      </Card>
-
       <AreaBreakdowns />
 
       <ReminderSettings />
