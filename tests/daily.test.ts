@@ -42,8 +42,8 @@ assert.match(e3, /How did today go\?/);
 
 // A week without a Vision Profile update: offer to look back.
 const week = dailyOpener({ habits: [walk], log: {}, profileUpdatedAt: new Date(2026, 11, 8).toISOString(), now: evening });
-assert.match(week, /looked back/);
-assert.equal(extractChoices(week)?.options[0], "Yes, let's look back");
+assert.match(week, /It's been a week\. How did it go/);
+assert.deepEqual(extractChoices(week)?.options, ['Went well', 'Some of it', 'Not much', 'Not today']);
 
 // Habit log from the coach.
 const reply = 'Nice work!\n\n```\n# Habit log\n- evening walk | done\n- 3 Minutes Breathing | missed\n- Unknown thing | done\n```';

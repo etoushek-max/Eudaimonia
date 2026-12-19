@@ -39,7 +39,8 @@ interface Reminders {
   /** How many reminders are scheduled on this phone right now. */
   scheduled: number;
   /** Ask the phone for permission and turn reminders on. False if they said no. */
-  enable: () => Promise<boolean>;
+  /** Ask the phone for permission and turn reminders on (with any other changes). False if they said no. */
+  enable: (patch?: Partial<ReminderSettings>) => Promise<boolean>;
   update: (patch: Partial<ReminderSettings>) => void;
   /** They wrote to Theo today: no evening check-in needed, and no back-off. */
   markTalked: () => void;
@@ -161,9 +162,9 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
     [settings, setReminders],
   );
 
-  const enable = useCallback(async () => {
+  const enable = useCallback(async (patch: Partial<ReminderSettings> = {}) => {
     const ok = await requestNotifications().catch(() => false);
-    if (ok) setReminders({ ...settings, enabled: true });
+    if (ok) setReminders({ ...settings, ...patch, enabled: true });
     return ok;
   }, [settings, setReminders]);
 

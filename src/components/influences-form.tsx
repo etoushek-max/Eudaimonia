@@ -102,7 +102,7 @@ export function InfluencesForm({
             {loved.map((i) => (
               <View key={i.id} style={[styles.chip, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText type="small">
-                  {i.symbol} {i.name}
+                  {i.name}
                 </ThemedText>
               </View>
             ))}
@@ -202,7 +202,7 @@ export function InfluencesForm({
         <View style={styles.scrim}>
           <View style={[styles.tag, { backgroundColor: card.colour }]}>
             <ThemedText type="small" style={styles.onPhoto}>
-              {card.symbol} {APPROACH_LABELS[card.approach]}
+              {APPROACH_LABELS[card.approach]}
             </ThemedText>
           </View>
           <ThemedText type="subtitle" style={styles.onPhoto}>

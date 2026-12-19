@@ -32,6 +32,7 @@ import {
   extractPlanDone,
   newCommitments,
   recentWindow,
+  REMIND_ME,
 } from '@/lib/daily';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
@@ -71,7 +72,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     addPlanItem,
     togglePlanItem,
   } = useStore();
-  const { markTalked } = useReminders();
+  const { markTalked, enable: enableReminders } = useReminders();
   // Onboarding "← Back" after the map is saved (sign-in or first session): revisit an earlier step.
   const [revisit, setRevisit] = useState<'map' | 'influences' | null>(null);
   // First-time onboarding: life map first, then "Make it yours", then the first session.
@@ -131,6 +132,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     if (!content || busy) return;
     const messages: ChatMessage[] = [...thread, { role: 'user', content }];
     markTalked();
+    // "Yes, remind me" (Theo's offer after a missed goal): reminders on, with a nudge before each habit.
+    if (content === REMIND_ME) enableReminders({ habitNudges: true }).catch(() => undefined);
     await run(messages, mode, newMap, newInfluences, newPulse);
   };
 

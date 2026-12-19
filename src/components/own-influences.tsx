@@ -124,7 +124,7 @@ export function OwnInfluences({
               {suggestions.map((c) => (
                 <Pill
                   key={c.id}
-                  label={`${c.symbol} ${c.name}`}
+                  label={c.name}
                   onPress={() => {
                     onLoveCard(c);
                     setQuery('');

@@ -2,6 +2,7 @@
 // The coach (cheap model) writes the words and suggests a few extra touchpoints; this code decides
 // how many, and when (spec: "AI decides what; code decides how much").
 import { dateKey, lastNDays } from './dates';
+import { FREE_REMINDERS_PER_DAY } from './plan';
 import type { Habit, HabitLog } from './types';
 import { fromKey, isScheduled, type PlanItem } from './week';
 
@@ -153,7 +154,7 @@ export interface Reminder {
 }
 
 /** Most reminders on one day, and in total (iOS keeps at most 64 pending per app). */
-export const MAX_PER_DAY = 5;
+export const MAX_PER_DAY = FREE_REMINDERS_PER_DAY;
 export const MAX_TOTAL = 60;
 const DAYS_AHEAD = 7;
 

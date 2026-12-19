@@ -98,6 +98,9 @@ function Main() {
         headerTintColor: Colors.light.accent,
         headerTitleStyle: { fontFamily: BodyFont, fontWeight: '800', color: Colors.light.text },
         headerShadowVisible: false,
+        // Just the back arrow, never the previous screen's name (which would read "(tabs)").
+        headerBackButtonDisplayMode: 'minimal',
+        headerBackTitle: '',
         contentStyle: { backgroundColor: Colors.light.background },
       }}>
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

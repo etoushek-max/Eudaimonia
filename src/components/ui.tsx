@@ -35,7 +35,8 @@ export function Screen({
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
   // Fixed screens (Theo's chat): on iPhone the tab bar floats over the bottom of the screen, on Android
   // it usually sits below it. Measure where this screen ends: if it reaches the bottom of the window,
-  // the tab bar covers it, so lift the text bar above it. While typing, the bar is behind the keyboard.
+  // the tab bar covers it, so lift the text bar above it. The bottom safe-area inset there already
+  // includes the tab bar's height. While typing, the bar is behind the keyboard.
   const insets = useSafeAreaInsets();
   const typing = useKeyboardVisible();
   const frame = useRef<ComponentRef<typeof View>>(null);
@@ -48,7 +49,7 @@ export function Screen({
   const tabBarRoom = !fixedTab
     ? 0
     : underTabBar && !typing
-      ? insets.bottom + TabBarHeight + Spacing.two
+      ? insets.bottom + Spacing.two
       : Spacing.two;
   const inner = (
     <View
@@ -201,8 +202,6 @@ export function notify(title: string, message: string) {
   else Alert.alert(title, message);
 }
 
-/** The phone tab bar's height above the bottom safe area. */
-const TabBarHeight = Platform.select({ ios: 49, android: 80 }) ?? 0;
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },

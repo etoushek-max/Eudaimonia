@@ -8,6 +8,12 @@ import { isScheduled, type PlanItem } from './week';
 /** Days without a Vision Profile update before Theo offers to look back on the week. */
 export const LOOK_BACK_DAYS = 7;
 
+/** Answers to the weekly "How did it go?"; the last one skips the look-back. */
+export const WEEK_ANSWERS = ['Went well', 'Some of it', 'Not much', 'Not today'];
+
+/** Their answer when Theo offers reminders for a goal they missed: turns on reminders and habit nudges. */
+export const REMIND_ME = 'Yes, remind me';
+
 /** Messages the coach sees from the one long conversation; the Vision Profile carries the rest. */
 export const CONTEXT_MESSAGES = 40;
 
@@ -39,8 +45,8 @@ export function dailyOpener(opts: {
   const daysSince = Number.isNaN(updated) ? 0 : Math.floor((now.getTime() - updated) / 86_400_000);
   if (daysSince >= LOOK_BACK_DAYS) {
     return [
-      `${greeting(hour)} It's been a week since we last looked back. Want to take five minutes to see how the week went and set up the next one?`,
-      block('Choices', ["Yes, let's look back", 'Not today, just check in']),
+      `${greeting(hour)} It's been a week. How did it go with what you set out to do?`,
+      block('Choices', WEEK_ANSWERS),
     ].join('\n\n');
   }
 

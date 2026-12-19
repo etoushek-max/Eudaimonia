@@ -1,4 +1,4 @@
-// Settings, behind the ⚙ gear on every tab: the setup choices (life map, reminders, influences, coaching tone),
+// Settings, from the Me tab: the setup choices (life map, reminders, influences, coaching tone),
 // terms & privacy, and the user's data.
 import { router } from 'expo-router';
 import { Linking, Pressable } from 'react-native';
@@ -6,6 +6,7 @@ import { Linking, Pressable } from 'react-native';
 import { ReminderSettings } from '@/components/reminder-settings';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
+import { FREE_GOAL_AREAS, FREE_REMINDERS_PER_DAY, PRO_PERKS } from '@/lib/plan';
 import { AreaBreakdowns } from '@/components/zoom-in';
 import { CRISIS_DIRECTORY_URL, TERMS_URL } from '@/lib/consent';
 import { INFLUENCES, styleSummary } from '@/lib/influences';
@@ -60,6 +61,23 @@ export default function SettingsScreen() {
     <Screen underHeader>
       <AreaBreakdowns />
 
+      <Card>
+        <ThemedText type="smallBold">Eudaimonia Pro</ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          You are on the free plan: habits and goals in {FREE_GOAL_AREAS} areas of your life, and up to{' '}
+          {FREE_REMINDERS_PER_DAY} reminders a day.
+        </ThemedText>
+        {PRO_PERKS.map((perk) => (
+          <ThemedText key={perk} type="small">
+            ✓ {perk}
+          </ThemedText>
+        ))}
+        <Button
+          label="Upgrade to Pro"
+          onPress={() => notify('Pro is coming soon', 'Thanks for your interest. Pro isn’t available yet.')}
+        />
+      </Card>
+
       <ReminderSettings />
 
       <Card>
@@ -69,7 +87,7 @@ export default function SettingsScreen() {
             <ThemedText type="small">
               Love:{' '}
               {[
-                ...INFLUENCES.filter((i) => data.influences?.ratings[i.id] === 'love').map((i) => `${i.symbol} ${i.name}`),
+                ...INFLUENCES.filter((i) => data.influences?.ratings[i.id] === 'love').map((i) => i.name),
                 ...data.influences.own.map((o) => o.name),
               ].join(', ') || '—'}
             </ThemedText>
