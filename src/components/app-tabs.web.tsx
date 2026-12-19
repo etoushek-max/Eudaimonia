@@ -4,7 +4,6 @@ import { Pressable, View, StyleSheet } from 'react-native';
 import { Colors, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
 import { HOME } from '@/lib/routes';
 
-import { SettingsButton } from './settings-button';
 import { TabTour } from './tab-tour';
 import { TheoFigure } from './theo';
 import { ThemedText } from './themed-text';
@@ -17,19 +16,13 @@ export default function AppTabs() {
       <TabList asChild>
         <CustomTabList>
           <TabTrigger name="index" href={HOME} asChild>
-            <TabButton>Today</TabButton>
-          </TabTrigger>
-          <TabTrigger name="week" href="/week" asChild>
-            <TabButton>Week</TabButton>
-          </TabTrigger>
-          <TabTrigger name="coach" href="/coach" asChild>
-            <TabButton>Coach</TabButton>
+            <TabButton>Theo</TabButton>
           </TabTrigger>
           <TabTrigger name="progress" href="/progress" asChild>
             <TabButton>Progress</TabButton>
           </TabTrigger>
-          <TabTrigger name="vision" href="/vision" asChild>
-            <TabButton>Vision</TabButton>
+          <TabTrigger name="me" href="/me" asChild>
+            <TabButton>Me</TabButton>
           </TabTrigger>
         </CustomTabList>
       </TabList>
@@ -63,9 +56,6 @@ export function CustomTabList(props: TabListProps) {
           </ThemedText>
         </View>
         {props.children}
-        <View style={styles.gearWrap}>
-          <SettingsButton size={34} />
-        </View>
       </ThemedView>
     </View>
   );
@@ -99,7 +89,6 @@ const styles = StyleSheet.create({
   brandLogo: { width: 28, height: 28, borderRadius: 14, overflow: 'hidden' },
   brandText: { fontSize: 16 },
   pressed: { opacity: 0.7 },
-  gearWrap: { marginLeft: Spacing.two },
   tabButtonView: {
     paddingVertical: Spacing.one,
     paddingHorizontal: Spacing.two + Spacing.one,

@@ -104,6 +104,8 @@ function Main() {
       <Stack.Screen name="onboarding" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="settings" options={{ title: 'Settings' }} />
       <Stack.Screen name="zoom" options={{ title: 'Zoom in' }} />
+      <Stack.Screen name="week" options={{ title: 'Your week' }} />
+      <Stack.Screen name="coach" options={{ headerShown: false }} />
     </Stack>
   );
 }

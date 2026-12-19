@@ -1,12 +1,13 @@
-import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
+import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Row, Screen } from '@/components/ui';
+import { Card, Row, Screen } from '@/components/ui';
 import { AreaColors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { parseVisionPicture } from '@/lib/profile';
-import { areaColour, FULL_COLOUR_AT, habitStats } from '@/lib/progress';
+import { areaColour, FULL_COLOUR_AT, habitStats, showingUp, thenVsNow } from '@/lib/progress';
+import { PULSE_QUESTIONS } from '@/lib/pulse';
 import { AREAS, type Area } from '@/lib/types';
 import { useStore } from '@/state/store';
 import { FinishSetup } from '@/components/finish-setup';
@@ -30,16 +31,61 @@ export default function ProgressScreen() {
   const activeAreas = AREAS.filter(
     (a) => data.habits.some((h) => h.area === a) || scenes.some((s) => s.area.toLowerCase() === a.toLowerCase()),
   );
+  const days = showingUp(data.log);
+  // Then vs now: the first life map and pulse against the latest (only when there are two to compare).
+  const maps = data.lifeMaps.filter((m) => (m.scale ?? 'satisfaction') === (data.lifeMaps.at(-1)?.scale ?? 'satisfaction'));
+  const mapChange = maps.length > 1 ? thenVsNow(maps[0].scores, maps.at(-1)!.scores) : [];
+  const pulseChange =
+    data.pulses.length > 1 ? thenVsNow(data.pulses[0].scores, data.pulses.at(-1)!.scores) : [];
+  const pulseLabel = (k: string) => PULSE_QUESTIONS.find((q) => q.key === k)?.label ?? k;
+  const grew = [...mapChange, ...pulseChange].filter((c) => c.change > 0).length;
 
   return (
     <Screen>
       <ThemedText type="subtitle">Progress</ThemedText>
+      <PhilosopherGuide message={theoSays(days.streak, grew, maps.length > 1 || data.pulses.length > 1)} />
+
+      <Row style={styles.stats}>
+        <Stat value={days.streak} label={days.streak === 1 ? 'day in a row' : 'days in a row'} />
+        <Stat value={days.best} label="best run" />
+        <Stat value={days.total} label="days showing up" />
+      </Row>
+
+      <View style={styles.section}>
+        <ThemedText type="smallBold">Then and now</ThemedText>
+        {mapChange.length === 0 && pulseChange.length === 0 ? (
+          <Card>
+            <ThemedText type="small" themeColor="textSecondary">
+              Theo checks in on how life feels every two weeks, and you can retake your life map any time. Once there
+              are two, you will see here how far you have come.
+            </ThemedText>
+          </Card>
+        ) : (
+          <Card>
+            {mapChange.length > 0 && (
+              <ThemedText type="small" themeColor="textSecondary">
+                Life map, {new Date(maps[0].takenAt).toLocaleDateString()} to now
+              </ThemedText>
+            )}
+            {mapChange.map((c) => (
+              <Change key={`m-${c.key}`} label={c.key} then={c.then} now={c.now} change={c.change} />
+            ))}
+            {pulseChange.length > 0 && (
+              <ThemedText type="small" themeColor="textSecondary">
+                How life feels, {new Date(data.pulses[0].takenAt).toLocaleDateString()} to now
+              </ThemedText>
+            )}
+            {pulseChange.map((c) => (
+              <Change key={`p-${c.key}`} label={pulseLabel(c.key)} then={c.then} now={c.now} change={c.change} />
+            ))}
+          </Card>
+        )}
+      </View>
 
       <View style={styles.section}>
         <ThemedText type="smallBold">Your vision, coming into colour</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          Each completed habit adds colour to its area. Colour you’ve earned never fades — full colour at{' '}
-          {FULL_COLOUR_AT} completions.
+          Each habit you do adds colour to its area, and earned colour never fades. Full colour at {FULL_COLOUR_AT}.
         </ThemedText>
         {activeAreas.length === 0 && (
           <Card>
@@ -101,13 +147,45 @@ export default function ProgressScreen() {
         </View>
       )}
 
-      {data.profile && (
-        <Button
-          label="Do my weekly review"
-          onPress={() => router.navigate({ pathname: '/coach', params: { start: 'review' } })}
-        />
-      )}
     </Screen>
+  );
+}
+
+/** One encouraging line from Theo, from what's actually there. */
+function theoSays(streak: number, grew: number, compared: boolean): string {
+  if (compared && grew > 0)
+    return `Look at that: ${grew} ${grew === 1 ? 'part of your life has' : 'parts of your life have'} grown since you started. Small steps, friend.`;
+  if (streak >= 3) return `${streak} days in a row. This is how a life changes: quietly, one day at a time.`;
+  if (streak > 0) return 'You showed up. That is the whole secret, done again tomorrow.';
+  return 'Every day you show up counts here. One small habit is enough to begin again.';
+}
+
+function Stat({ value, label }: { value: number; label: string }) {
+  const theme = useTheme();
+  return (
+    <View style={[styles.stat, { backgroundColor: theme.backgroundElement }]}>
+      <ThemedText type="subtitle">{value}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.statLabel}>
+        {label}
+      </ThemedText>
+    </View>
+  );
+}
+
+function Change({ label, then, now, change }: { label: string; then: number; now: number; change: number }) {
+  const theme = useTheme();
+  return (
+    <Row style={styles.between}>
+      <ThemedText style={styles.flex}>{label}</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary">
+        {then} → {now}
+      </ThemedText>
+      <ThemedText
+        type="smallBold"
+        style={[styles.delta, { color: change > 0 ? theme.accent : theme.textSecondary }]}>
+        {change > 0 ? `▲ ${change}` : change < 0 ? `▼ ${-change}` : '='}
+      </ThemedText>
+    </Row>
   );
 }
 
@@ -133,6 +211,10 @@ function VisionPanel({ area, level, scene, sketch }: { area: Area; level: number
 
 const styles = StyleSheet.create({
   section: { gap: Spacing.two },
+  stats: { flexWrap: 'nowrap', gap: Spacing.two },
+  stat: { flex: 1, borderRadius: Spacing.three, padding: Spacing.two, alignItems: 'center' },
+  statLabel: { textAlign: 'center' },
+  delta: { minWidth: 40, textAlign: 'right' },
   between: { justifyContent: 'space-between', flexWrap: 'nowrap' },
   flex: { flex: 1 },
   dots: { gap: Spacing.one, flexWrap: 'nowrap' },

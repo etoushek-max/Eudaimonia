@@ -54,7 +54,7 @@ let r = planReminders(base);
 assert.equal(r.filter((x) => x.kind === 'checkin').length, 6);
 assert.ok(!r.some((x) => x.id === `checkin-${today}`));
 assert.equal(r[0].at.getHours(), 20);
-assert.equal(r[0].url, '/coach?tab=checkin');
+assert.equal(r[0].url, '/');
 // Not checked in yet today: today's is included.
 r = planReminders({ ...base, answered: new Set([dateKey(new Date(2026, 11, 6))]) });
 assert.equal(r.filter((x) => x.kind === 'checkin').length, 7);

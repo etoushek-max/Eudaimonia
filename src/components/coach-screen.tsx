@@ -1,7 +1,9 @@
-// The coach chat: the Coach tab, and (with `onboarding`) the full-screen first-run flow.
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useRef, useState } from 'react';
-import { FlatList, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+// Theo's home (the first tab): one ongoing conversation with the coach, today's list on top, and a
+// daily check-in he opens himself. With `onboarding`: the full-screen first-run flow.
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 
 import { CalendarOffer } from '@/components/calendar-offer';
 import { CoachAvatar } from '@/components/coach-avatar';
@@ -15,13 +17,15 @@ import { SetupBar } from '@/components/setup-bar';
 import { SignIn } from '@/components/sign-in';
 import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, confirm, Pill, Row, Screen } from '@/components/ui';
+import { TodayStrip } from '@/components/today-strip';
+import { Button, Card, Row, Screen } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
 import { recentDetails } from '@/lib/area-detail';
 import { extractChoices } from '@/lib/choices';
+import { dailyOpener, extractHabitLog, recentWindow } from '@/lib/daily';
 import { dateKey } from '@/lib/dates';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
@@ -34,11 +38,11 @@ import { HOME } from '@/lib/routes';
 import { useAuth } from '@/state/auth';
 import { useStore } from '@/state/store';
 
-type Tab = 'coach' | 'checkin';
+// The day Theo last opened a check-in, on this device (so he greets once a day, not on every visit).
+const OPENER_KEY = 'eudaimonia:opener-day';
 
 export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const params = useLocalSearchParams<{
-    tab?: string;
     start?: string;
     lifemap?: string;
     influences?: string;
@@ -47,7 +51,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     data,
     loaded,
     setCoachThread,
-    setCheckin,
+    setStatus,
     saveProfile,
     addLifeMap,
     replaceLatestLifeMap,
@@ -66,13 +70,6 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const needsSignIn = auth.enabled && !auth.session;
   const autoStarted = useRef(false);
   const theme = useTheme();
-  // A ?tab=checkin link from the Welcome screen wins until the user picks a tab here.
-  const [chosen, setChosen] = useState<Tab>('coach');
-  const tab: Tab = !onboarding && params.tab === 'checkin' ? 'checkin' : chosen;
-  const setTab = (t: Tab) => {
-    setChosen(t);
-    if (params.tab) router.setParams({ tab: undefined });
-  };
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,9 +79,28 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const typing = useKeyboardVisible();
 
   const today = dateKey();
-  const thread = tab === 'checkin' ? (data.checkins[today] ?? []) : data.coachThread;
-  const saveThread = (messages: ChatMessage[]) =>
-    tab === 'checkin' ? setCheckin(today, messages) : setCoachThread(messages);
+  const thread = data.coachThread;
+  const saveThread = setCoachThread;
+
+  // Once a day, when they open the app, Theo starts the check-in himself.
+  const hasProfile = !!data.profile;
+  useFocusEffect(
+    useCallback(() => {
+      if (onboarding || !loaded || !hasProfile || busy) return;
+      let cancelled = false;
+      AsyncStorage.getItem(OPENER_KEY).then((day) => {
+        if (cancelled || day === today) return;
+        AsyncStorage.setItem(OPENER_KEY, today).catch(() => {});
+        const opener = dailyOpener({ habits: data.habits, log: data.log, profileUpdatedAt: data.profileUpdatedAt });
+        setCoachThread([...data.coachThread, { role: 'assistant', content: opener }]);
+      });
+      return () => {
+        cancelled = true;
+      };
+      // Runs on focus; the data it reads is the latest at that moment.
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [onboarding, loaded, hasProfile, today]),
+  );
 
   const send = async (
     text: string,
@@ -114,8 +130,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     setBusy(true);
     try {
       const reply = await askCoach({
-        mode: mode ?? (tab === 'checkin' ? 'checkin' : data.profile ? 'chat' : 'onboarding'),
-        messages,
+        mode: mode ?? (data.profile ? 'chat' : 'onboarding'),
+        // One long conversation: the coach sees the recent end; the Vision Profile holds the rest.
+        messages: recentWindow(messages),
         profile: data.profile,
         habitLog: todaySummary(data.habits, data.log),
         weekPlan: weekSummary(data.plan, data.habits, data.log),
@@ -131,6 +148,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       if (profile) saveProfile(profile);
       const plan = extractWeekPlan(reply.text);
       if (plan?.length) setWeekPlan(plan);
+      // "Did my walk": the coach ticks habits off for them.
+      for (const { id, status } of extractHabitLog(reply.text, data.habits)) setStatus(id, status);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Something went wrong.');
     } finally {
@@ -140,14 +159,14 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
   // Deep links: ?start=review (Progress screen), ?start=plan (Week screen)
   useEffect(() => {
-    if ((params.start === 'review' || params.start === 'plan') && tab === 'coach' && !busy) {
+    if ((params.start === 'review' || params.start === 'plan') && !busy) {
       const start = params.start;
       router.setParams({ start: undefined });
       if (start === 'review') send("Let's do my weekly review.", 'review');
       else send("Let's plan my week.", 'plan');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [params.start, tab]);
+  }, [params.start]);
 
   useEffect(() => {
     const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
@@ -180,7 +199,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   if (!loaded) return <Screen scroll={false}>{null}</Screen>;
 
   // Onboarding starts visually with the life map, not a blank chat. ?lifemap=retake re-measures it.
-  if (tab === 'coach' && !onboarding && params.influences === 'edit') {
+  if (!onboarding && params.influences === 'edit') {
     const leave = () => {
       router.setParams({ influences: undefined });
       // Back to where they came from: Settings after setup, the Setup tab during it.
@@ -239,7 +258,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
   const retake = !onboarding && params.lifemap === 'retake';
   const firstTime = !data.profile && data.lifeMaps.length === 0 && data.coachThread.length === 0;
-  if (tab === 'coach' && firstTime && pendingMap && showInfluences && !retake) {
+  if (firstTime && pendingMap && showInfluences && !retake) {
     return (
       <Screen>
         <SetupBar onBack={() => setShowInfluences(false)} />
@@ -258,7 +277,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       </Screen>
     );
   }
-  if (tab === 'coach' && (retake || firstTime)) {
+  if (retake || firstTime) {
     const latest = data.lifeMaps.at(-1) ?? null;
     return (
       <Screen>
@@ -305,32 +324,11 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       {/* Screen keeps all of this above the keyboard. */}
       <View style={styles.flex}>
         {onboarding && !typing && <SetupBar onBack={busy ? undefined : () => setRevisit('influences')} />}
-        {thread.length > 0 && !typing && <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />}
-        {!onboarding && !typing && (
-          // One row that scrolls sideways if it doesn't fit, so it never wraps onto the chat.
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            style={styles.headerScroll}
-            contentContainerStyle={styles.header}>
-            <Pill label="Coach" selected={tab === 'coach'} onPress={() => setTab('coach')} />
-            <Pill label="Today's check-in" selected={tab === 'checkin'} onPress={() => setTab('checkin')} />
-            {tab === 'coach' && data.profile && (
-              <Pill label="Weekly review" onPress={() => send("Let's do my weekly review.", 'review')} />
-            )}
-            {tab === 'coach' && thread.length > 0 && (
-              <Pill
-                label="New conversation"
-                onPress={() =>
-                  confirm('Start a new conversation?', 'Your Vision Profile and habits are kept.', () =>
-                    setCoachThread([]),
-                  )
-                }
-              />
-            )}
-          </ScrollView>
+        {/* During onboarding Theo's face sits on top; on the home tab it's on each message, to save room. */}
+        {onboarding && thread.length > 0 && !typing && (
+          <Presence mood={busy ? 'thinking' : draft.trim() ? 'listening' : 'idle'} />
         )}
+        {!onboarding && !typing && <TodayStrip />}
 
         <FlatList
           ref={list}
@@ -343,7 +341,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           // Open at the latest message, and follow new ones as they arrive.
           onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
           ListEmptyComponent={
-            <Intro tab={tab} hasProfile={!!data.profile} hasHabits={data.habits.length > 0} onStart={send} />
+            <Intro tab="coach" hasProfile={!!data.profile} hasHabits={data.habits.length > 0} onStart={send} />
           }
           renderItem={({ item }) => <Bubble message={item} />}
           ListFooterComponent={
@@ -409,8 +407,6 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  headerScroll: { flexGrow: 0 },
-  header: { gap: Spacing.two, paddingBottom: Spacing.two, alignItems: 'center' },
   messages: { gap: Spacing.two, paddingVertical: Spacing.two },
   thinking: { paddingVertical: Spacing.two, alignItems: 'center' },
   composer: {

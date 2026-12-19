@@ -4,8 +4,23 @@
     {
       "name": "eudaimonia-web",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["expo", "start", "--web", "--port", "8081"],
+      "runtimeArgs": [
+        "expo",
+        "start",
+        "--web",
+        "--port",
+        "8081"
+      ],
       "port": 8081
+    },
+    {
+      "name": "eudaimonia-web-no-accounts",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "-e",
+        "process.env.EXPO_PUBLIC_SUPABASE_URL='';require('child_process').spawn('npx expo start --web --port 8082',{stdio:'inherit',shell:true,env:process.env})"
+      ],
+      "port": 8082
     }
   ]
 }

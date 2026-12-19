@@ -1,7 +1,8 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, useState } from 'react';
+import { type ComponentRef, useContext, useRef, useState } from 'react';
 import {
   Alert,
+  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -10,12 +11,11 @@ import {
   View,
   type ViewProps,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BottomTabInset, MaxContentWidth, Shadows, Spacing } from '@/constants/theme';
+import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
-import { isSetupComplete } from '@/lib/setup';
-import { useStore } from '@/state/store';
 
 import { showDialog } from './dialog';
 import { ThemedText } from './themed-text';
@@ -33,19 +33,28 @@ export function Screen({
   const theme = useTheme();
   // Below a navigation header the screen's frame starts under it, so the keyboard maths needs its height.
   const headerHeight = useContext(HeaderHeightContext) ?? 0;
-  // On phones the ⚙ gear floats in the top-right corner of every tab (once setup is done): leave room
-  // for it, so nothing at the top of a screen sits underneath it.
-  const { data } = useStore();
-  const gearRoom = Platform.OS !== 'web' && !underHeader && isSetupComplete(data);
-  // Fixed screens (the coach chat): the phone tab bar sits below the screen, so the text bar only
-  // needs a small margin above it.
-  const tabBarRoom = !scroll && !underHeader && Platform.OS !== 'web' ? Spacing.two : 0;
+  // Fixed screens (Theo's chat): on iPhone the tab bar floats over the bottom of the screen, on Android
+  // it usually sits below it. Measure where this screen ends: if it reaches the bottom of the window,
+  // the tab bar covers it, so lift the text bar above it. While typing, the bar is behind the keyboard.
+  const insets = useSafeAreaInsets();
+  const typing = useKeyboardVisible();
+  const frame = useRef<ComponentRef<typeof View>>(null);
+  const [underTabBar, setUnderTabBar] = useState(false);
+  const fixedTab = !scroll && !underHeader && Platform.OS !== 'web';
+  const measure = () =>
+    frame.current?.measureInWindow((_x, y, _w, h) =>
+      setUnderTabBar(Dimensions.get('window').height - (y + h) < 2),
+    );
+  const tabBarRoom = !fixedTab
+    ? 0
+    : underTabBar && !typing
+      ? insets.bottom + TabBarHeight + Spacing.two
+      : Spacing.two;
   const inner = (
     <View
       style={[
         styles.inner,
         underHeader && styles.innerUnderHeader,
-        gearRoom && styles.innerUnderGear,
         tabBarRoom > 0 && { paddingBottom: tabBarRoom },
       ]}>
       {children}
@@ -53,6 +62,8 @@ export function Screen({
   );
   return (
     <SafeAreaView
+      ref={frame}
+      onLayout={fixedTab ? measure : undefined}
       style={[styles.screen, { backgroundColor: theme.background }]}
       edges={underHeader ? ['left', 'right'] : ['top', 'left', 'right']}>
       <WarmGlow />
@@ -190,6 +201,9 @@ export function notify(title: string, message: string) {
   else Alert.alert(title, message);
 }
 
+/** The phone tab bar's height above the bottom safe area. */
+const TabBarHeight = Platform.select({ ios: 49, android: 80 }) ?? 0;
+
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   scroll: { paddingBottom: BottomTabInset + Spacing.six },
@@ -203,8 +217,6 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
   },
   innerUnderHeader: { paddingTop: Spacing.three },
-  // The gear is 40 tall, 8 below the safe area: start content just under it.
-  innerUnderGear: { paddingTop: 56 },
   glow: { position: 'absolute', borderRadius: 999 },
   glowPeach: { width: 380, height: 380, top: -200, left: -160, opacity: 0.8 },
   card: {

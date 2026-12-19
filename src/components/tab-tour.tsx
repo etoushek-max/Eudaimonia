@@ -17,27 +17,19 @@ import { useStore } from '@/state/store';
 const STOPS: { href: Href; line: string }[] = [
   {
     href: HOME,
-    line: 'This is Today: your plan for the day and your tiny habits. Tick them off as you go. Small steps, taken daily, become a life.',
-  },
-  {
-    href: '/week',
-    line: 'Your Week. Plan it with your coach, or add things yourself, and send them to your calendar.',
-  },
-  {
-    href: '/coach',
-    line: 'Your coach lives here. Talk any time, and do a short check-in each day. It takes less than a minute.',
+    line: 'This is where we talk. I will check in with you each day, and anything you tell me (new habits, a plan for the week, a hard day) I will take care of. Your list for today sits at the top.',
   },
   {
     href: '/progress',
-    line: 'Progress. Your vision fills with colour as you keep your habits, and your weekly review lives here.',
+    line: 'Progress. Here you can see yourself changing: the days you show up, and how your life map grows over time.',
   },
   {
-    href: '/vision',
-    line: 'And your Vision, in your own words. Come back to it whenever you need to remember why.',
+    href: '/me',
+    line: 'And this is you: your life map, your vision in your own words, your week and your settings.',
   },
   {
     href: HOME,
-    line: 'One last thing: the gear at the top right holds your life map, your influences and your settings. That is everything. Go well, friend.',
+    line: 'That is everything. Most days, just come and talk to me. Go well, friend.',
   },
 ];
 

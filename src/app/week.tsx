@@ -10,6 +10,7 @@ import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey } from '@/lib/dates';
 import { AREAS, type Area } from '@/lib/types';
 import { DAY_SHORT, fromKey, isScheduled, weekKeys, type PlanItem } from '@/lib/week';
+import { HOME } from '@/lib/routes';
 import { useStore } from '@/state/store';
 import { FinishSetup } from '@/components/finish-setup';
 import { isSetupComplete } from '@/lib/setup';
@@ -19,7 +20,7 @@ export default function WeekScreen() {
   const theme = useTheme();
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
-  if (!loaded) return <Screen>{null}</Screen>;
+  if (!loaded) return <Screen underHeader>{null}</Screen>;
   // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
   if (!isSetupComplete(data)) return <FinishSetup title="This week" />;
 
@@ -46,7 +47,7 @@ export default function WeekScreen() {
   };
 
   return (
-    <Screen>
+    <Screen underHeader>
       <Row style={styles.between}>
         <Button label="‹" kind="secondary" small onPress={() => setOffset((o) => o - 1)} />
         <View style={styles.titleBox}>
@@ -182,7 +183,7 @@ export default function WeekScreen() {
 
       <Button
         label="Plan my week with my coach"
-        onPress={() => router.navigate({ pathname: '/coach', params: { start: 'plan' } })}
+        onPress={() => router.navigate({ pathname: HOME as '/', params: { start: 'plan' } })}
       />
       <AddPlanItem keys={keys} defaultKey={selected ?? (keys.includes(today) ? today : keys[0])} />
       {weekItems.length > 0 && (

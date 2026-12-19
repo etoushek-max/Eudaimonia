@@ -264,7 +264,7 @@ export function planReminders(input: PlanInput): Reminder[] {
         at: at(key, s.checkinTime),
         title: hide ? 'Eudaimonia' : 'Your check-in',
         body: hide ? 'Your check-in is ready.' : text,
-        url: '/coach?tab=checkin',
+        url: '/',
       });
     }
 

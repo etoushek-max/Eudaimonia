@@ -7,6 +7,7 @@ import { Button, Card, Row } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { withoutChoices } from '@/lib/choices';
+import { withoutHabitLog } from '@/lib/daily';
 import { messageText, withoutProfile } from '@/lib/profile';
 import { withoutPulseRequest } from '@/lib/pulse';
 import type { ChatMessage } from '@/lib/types';
@@ -58,12 +59,13 @@ export function Bubble({ message }: { message: ChatMessage }) {
   const theme = useTheme();
   const mine = message.role === 'user';
   const { text: withoutVision, hadProfile } = withoutProfile(messageText(message));
-  const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutVision);
+  const { text: withoutLog, hadLog } = withoutHabitLog(withoutVision);
+  const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutLog);
   // Removing blocks can leave runs of blank lines between the coach's sentences.
   const text = withoutPulseRequest(withoutChoices(withoutPlan))
     .replace(/\n\s*\n\s*\n/g, '\n\n')
     .trim();
-  if (!text && !hadProfile && !hadPlan) return null;
+  if (!text && !hadProfile && !hadPlan && !hadLog) return null;
   const bubble = (
     <View
       style={[
@@ -79,12 +81,17 @@ export function Bubble({ message }: { message: ChatMessage }) {
       ) : null}
       {hadProfile && (
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ✓ Vision Profile saved — see the Vision tab
+          ✓ Vision Profile saved, see the Me tab
         </ThemedText>
       )}
       {hadPlan && (
         <ThemedText type="smallBold" style={{ color: theme.accent }}>
-          ✓ Week plan saved — see the Week tab
+          ✓ Week plan saved, see This week in Me
+        </ThemedText>
+      )}
+      {hadLog && (
+        <ThemedText type="smallBold" style={{ color: theme.accent }}>
+          ✓ Ticked off on Today
         </ThemedText>
       )}
     </View>

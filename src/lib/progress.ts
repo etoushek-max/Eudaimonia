@@ -72,3 +72,41 @@ export function todaySummary(habits: Habit[], log: HabitLog, key = dateKey()): s
     })
     .join('\n');
 }
+
+/** A day counts as "showing up" when at least one habit was done. */
+const showedUp = (log: HabitLog, key: string) => Object.values(log[key] ?? {}).includes('done');
+
+/**
+ * Days showing up in a row, ending today (or yesterday, so the streak isn't "lost" before today's
+ * habit is done), plus the best run ever and the total. Gentle on purpose: one done habit is enough.
+ */
+export function showingUp(log: HabitLog, today: Date = new Date()): { streak: number; best: number; total: number } {
+  const days = Object.keys(log).filter((k) => showedUp(log, k)).sort();
+  const set = new Set(days);
+  const back = (d: Date, n: number) => dateKey(new Date(d.getFullYear(), d.getMonth(), d.getDate() - n));
+  let streak = 0;
+  const start = set.has(dateKey(today)) ? 0 : 1;
+  while (set.has(back(today, start + streak))) streak++;
+  let best = 0;
+  let run = 0;
+  let prev: Date | null = null;
+  for (const k of days) {
+    const [y, m, d] = k.split('-').map(Number);
+    const day = new Date(y, m - 1, d);
+    run = prev && dateKey(new Date(prev.getFullYear(), prev.getMonth(), prev.getDate() + 1)) === k ? run + 1 : 1;
+    best = Math.max(best, run);
+    prev = day;
+  }
+  return { streak, best: Math.max(best, streak), total: days.length };
+}
+
+/** First vs latest score for each key both have (life map areas or pulse dimensions), biggest change first. */
+export function thenVsNow<K extends string>(
+  first: Partial<Record<K, number>>,
+  latest: Partial<Record<K, number>>,
+): { key: K; then: number; now: number; change: number }[] {
+  return (Object.keys(latest) as K[])
+    .filter((k) => typeof first[k] === 'number' && typeof latest[k] === 'number')
+    .map((k) => ({ key: k, then: first[k]!, now: latest[k]!, change: latest[k]! - first[k]! }))
+    .sort((a, b) => b.change - a.change);
+}
