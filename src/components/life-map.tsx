@@ -21,7 +21,6 @@ import {
 } from '@/lib/guide';
 import { FOCUS_PICK, isComplete, LIFE_AREAS, orderAreas, wheelLabel, type LifeMap } from '@/lib/life-map';
 
-const FOCUS_COLOUR = '#E0A526';
 
 function point(cx: number, cy: number, r: number, angle: number) {
   return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
@@ -41,18 +40,6 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
   return `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y}`;
 }
 
-/** An annular slice of a wedge, between two radii (the change since the last map). */
-function band(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number) {
-  const o0 = point(cx, cy, r1, a0);
-  const o1 = point(cx, cy, r1, a1);
-  const i1 = point(cx, cy, r0, a1);
-  const i0 = point(cx, cy, r0, a0);
-  const large = a1 - a0 > Math.PI ? 1 : 0;
-  return `M ${o0.x} ${o0.y} A ${r1} ${r1} 0 ${large} 1 ${o1.x} ${o1.y} L ${i1.x} ${i1.y} A ${r0} ${r0} 0 ${large} 0 ${i0.x} ${i0.y} Z`;
-}
-
-export const GROWTH_COLOUR = '#3FA66B';
-export const DROP_COLOUR = '#D9534F';
 const LABEL_FONT = 10;
 const LINE_HEIGHT = 13;
 const FONT = 'system-ui, -apple-system, Roboto, sans-serif';
@@ -85,14 +72,13 @@ export function wheelRadius(names: string[], size: number): number {
 /**
  * The life map wheel: one wedge per chosen area, labelled with the area's full name. The colour fills
  * out to where they are now; the soft light beyond it, out to the dotted edge (their full potential),
- * is their room for growth. Compared with an earlier map, the change is a whole band of colour:
- * green where an area grew, red where it dropped.
+ * is their room for growth. One colour only: focus areas are marked by a bold label, and change
+ * over time lives on Progress (week over week), not on the wheel.
  */
 export function LifeMapWheel({
   scores,
   areas,
   focus = [],
-  previous,
   highlight,
   size: sizeProp,
 }: {
@@ -100,7 +86,6 @@ export function LifeMapWheel({
   /** Areas to draw, in order. Defaults to the scored areas. */
   areas?: string[];
   focus?: string[];
-  previous?: Record<string, number> | null;
   /** The area being rated right now: its whole wedge is outlined. */
   highlight?: string;
   /** Default: the screen's width (less the page margins), so full names fit around it. */
@@ -132,7 +117,6 @@ export function LifeMapWheel({
         const a1 = -Math.PI / 2 + (i + 1) * step - gap - (names.length === 1 ? 0.0001 : 0);
         const mid = (a0 + a1) / 2;
         const score = scores[name];
-        const before = previous?.[name];
         const lines = wheelLabel(name);
         const cos = Math.cos(mid);
         const sin = Math.sin(mid);
@@ -143,8 +127,6 @@ export function LifeMapWheel({
           label.y + 4 + (sin < -0.3 ? -(lines.length - 1) * LINE_HEIGHT : sin > 0.3 ? 6 : -((lines.length - 1) * LINE_HEIGHT) / 2);
         const isFocus = focus.includes(name);
         const isHighlight = highlight === name;
-        const grew = score && before && score > before;
-        const dropped = score && before && score < before;
         return (
           <G key={name}>
             {/* Room for growth: soft light out to their potential */}
@@ -154,11 +136,8 @@ export function LifeMapWheel({
               opacity={score ? (isHighlight ? 0.4 : 0.22) : isHighlight ? 0.9 : 0.5}
             />
             {score ? (
-              <Path d={wedge(c, c, (R * score) / 10, a0, a1)} fill={isFocus ? FOCUS_COLOUR : theme.accent} />
+              <Path d={wedge(c, c, (R * score) / 10, a0, a1)} fill={theme.accent} />
             ) : null}
-            {/* Change since the last map, as a whole band */}
-            {grew ? <Path d={band(c, c, (R * before) / 10, (R * score) / 10, a0, a1)} fill={GROWTH_COLOUR} opacity={0.85} /> : null}
-            {dropped ? <Path d={band(c, c, (R * score) / 10, (R * before) / 10, a0, a1)} fill={DROP_COLOUR} opacity={0.45} /> : null}
             {/* Their full potential (the whole wedge outlined while it's being rated) */}
             {isHighlight ? (
               <Path d={wedge(c, c, R, a0, a1)} stroke={theme.accent} strokeWidth={3} strokeLinejoin="round" fill="none" />
@@ -170,7 +149,7 @@ export function LifeMapWheel({
               fontSize={LABEL_FONT}
               fontFamily={FONT}
               fontWeight={isFocus || isHighlight ? 'bold' : 'normal'}
-              fill={isFocus ? FOCUS_COLOUR : isHighlight ? theme.accent : theme.textSecondary}
+              fill={isFocus || isHighlight ? theme.text : theme.textSecondary}
               textAnchor={anchor}>
               {lines.map((line, n) => (
                 <TSpan key={n} x={label.x} dy={n === 0 ? 0 : LINE_HEIGHT}>
@@ -276,8 +255,6 @@ export function LifeMapForm({
   };
 
   const scored = Object.fromEntries(ordered.map((a) => [a, scores[a]]));
-  // Only compare with an older map measured the same way.
-  const before = previous?.scale === 'potential' ? previous.scores : null;
 
   return (
     <View style={styles.wrap}>
@@ -291,15 +268,14 @@ export function LifeMapForm({
             scores={step === 'choose' ? {} : scored}
             areas={ordered}
             focus={step === 'focus' || step === 'why' ? focus : []}
-            previous={step === 'choose' ? null : before}
             highlight={step === 'rate' ? current : undefined}
           />
-          {step !== 'choose' && <Legend compare={!!before} />}
+          {step !== 'choose' && <Legend />}
         </View>
       )}
-      {before && step !== 'choose' && (
+      {previous && retake && step === 'rate' && typeof previous.scores[current] === 'number' && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Green and red: the change since your last map ({new Date(previous!.takenAt).toLocaleDateString()})
+          Last time: {current} {previous.scores[current]}/10
         </ThemedText>
       )}
 
@@ -437,22 +413,10 @@ export function LifeMapForm({
   );
 }
 
-function Legend({ compare }: { compare?: boolean }) {
+function Legend() {
   const theme = useTheme();
   return (
     <Row style={styles.legend}>
-      {compare && (
-        <>
-          <View style={[styles.swatch, { backgroundColor: GROWTH_COLOUR }]} />
-          <ThemedText type="small" themeColor="textSecondary">
-            Grew
-          </ThemedText>
-          <View style={[styles.swatch, { backgroundColor: DROP_COLOUR, opacity: 0.45 }]} />
-          <ThemedText type="small" themeColor="textSecondary">
-            Dropped
-          </ThemedText>
-        </>
-      )}
       <View style={[styles.swatch, { backgroundColor: theme.accent }]} />
       <ThemedText type="small" themeColor="textSecondary">
         Where you are

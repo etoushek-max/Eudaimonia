@@ -232,7 +232,11 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     } else if ((params.start === 'review' || params.start === 'plan') && !busy) {
       const start = params.start;
       router.setParams({ start: undefined });
-      if (start === 'review') send("Let's do my weekly review.", 'review');
+      if (start === 'review') {
+        // A check-in they started themselves counts as this week's.
+        markLookBack();
+        send("Let's do my weekly review.", 'review');
+      }
       else send("Let's plan my week.", 'plan');
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

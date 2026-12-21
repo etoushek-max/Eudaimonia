@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 
 import { applyRerate, extractRerate, rerateAnswer, withoutRerate, type AreaDetail } from '../src/lib/area-detail';
-import { byMonth, byWeek, followThrough, followThroughSummary, overTime } from '../src/lib/discipline';
+import { byMonth, byWeek, followThrough, followThroughSummary, overTime, weekOverWeek } from '../src/lib/discipline';
 import { wheelLabel, type LifeMap } from '../src/lib/life-map';
 import { startingSteps, STEP_IDEAS, stepPrompt } from '../src/lib/starting-steps';
 import { AREA_PARTS } from '../src/lib/area-detail';
@@ -86,6 +86,15 @@ assert.equal(fresh.length, 1);
 assert.deepEqual(fresh[0].scores, { Sleep: 5, Eating: 9, Movement: 2, Energy: 5 });
 assert.equal(fresh[0].mostImportant, 'Energy');
 assert.equal(rerateAnswer(items, { 'Body|Sleep': 5, 'Body|Movement': 2 }), 'Where my parts are now: Sleep (Body) 5, was 3; Movement (Body) 2, same.');
+
+// Week over week: this week so far next to last week, habit by habit, and parts as of last Sunday vs now.
+const lastWeekBody: AreaDetail = { ...body, scores: { ...body.scores, Sleep: 2 }, takenAt: '2026-12-09T10:00:00Z' };
+const wow = weekOverWeek({ ...data, lifeMaps: [map2], areaDetails: [lastWeekBody, body] }, now);
+assert.equal(wow.thisWeek.start, '2026-12-14');
+assert.equal(wow.lastWeek.start, '2026-12-07');
+assert.deepEqual(wow.habits.find((h) => h.name === 'Gym'), { name: 'Gym', last: { done: 0, planned: 3 }, now: { done: 1, planned: 2 } });
+assert.deepEqual(wow.habits.find((h) => h.name === 'Walk')?.last, null); // started this week
+assert.deepEqual(wow.parts.find((p) => p.part === 'Sleep'), { area: 'Body', part: 'Sleep', last: 2, now: 3 });
 
 // Full names on the wheel, wrapped onto two lines where needed.
 assert.deepEqual(wheelLabel('Body'), ['Body']);

@@ -141,3 +141,39 @@ export function overTime(
     })),
   };
 }
+
+// ── Week over week (top of Progress) ──────────────────────────────────────────────────────────
+
+export interface WeekOverWeek {
+  thisWeek: FollowThrough;
+  lastWeek: FollowThrough;
+  /** Each habit: last week's done/planned and this week's so far. */
+  habits: { name: string; last: { done: number; planned: number } | null; now: { done: number; planned: number } }[];
+  /** Parts of the focus areas they've rated: the rating as of the end of last week, and now. */
+  parts: { area: string; part: string; last: number | null; now: number }[];
+}
+
+export function weekOverWeek(
+  data: Data & Pick<AppData, 'areaDetails' | 'lifeMaps'>,
+  now: Date = new Date(),
+): WeekOverWeek {
+  const [lastWeek, thisWeek] = byWeek(data, 2, now);
+  const lastEnd = periodEnd(lastWeek.start, 'week');
+  const habits = thisWeek.habits.map((h) => {
+    const before = lastWeek.habits.find((x) => x.id === h.id);
+    return { name: h.name, last: before ? { done: before.done, planned: before.planned } : null, now: { done: h.done, planned: h.planned } };
+  });
+  const focus = data.lifeMaps.at(-1)?.focus ?? [];
+  const asOf = (area: string, end?: string) =>
+    data.areaDetails
+      .filter((d) => d.area === area && (!end || dateKey(new Date(d.takenAt)) <= end))
+      .sort((a, b) => a.takenAt.localeCompare(b.takenAt))
+      .at(-1);
+  const parts = focus.flatMap((area) => {
+    const current = asOf(area);
+    if (!current) return [];
+    const before = asOf(area, lastEnd);
+    return Object.entries(current.scores).map(([part, score]) => ({ area, part, last: before?.scores[part] ?? null, now: score }));
+  });
+  return { thisWeek, lastWeek, habits, parts };
+}

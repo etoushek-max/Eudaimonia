@@ -27,10 +27,6 @@ export default function MeScreen() {
   if (!isSetupComplete(data)) return <FinishSetup title="Me" />;
 
   const latest = data.lifeMaps.at(-1);
-  const previous = data.lifeMaps.at(-2);
-  // Only outline the last map if it measured the same thing (potential vs. older satisfaction maps).
-  const comparable =
-    previous && (previous.scale ?? 'satisfaction') === (latest?.scale ?? 'satisfaction') ? previous : undefined;
   const keys = weekKeys(new Date());
   const thisWeek = data.plan.filter((p) => keys.includes(p.date));
   const left = thisWeek.filter((p) => !p.done && p.date >= dateKey()).length;
@@ -61,13 +57,11 @@ export default function MeScreen() {
               size={Math.min(420, width - 34)}
               scores={latest.scores}
               focus={latest.focus}
-              previous={comparable?.scores}
             />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
-            Taken {new Date(latest.takenAt).toLocaleDateString()}
-            {comparable ? `. Green and red: change since ${new Date(comparable.takenAt).toLocaleDateString()}` : ''}. Gold is where you
-            want to grow first.
+            Taken {new Date(latest.takenAt).toLocaleDateString()}. Your focus areas are in bold. See how
+            you’re moving week to week on Progress.
           </ThemedText>
           <Button
             label="Update my life map"

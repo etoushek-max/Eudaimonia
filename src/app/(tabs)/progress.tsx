@@ -6,6 +6,7 @@ import { FinishSetup } from '@/components/finish-setup';
 import { PeriodBars } from '@/components/period-bars';
 import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { StartingSteps } from '@/components/starting-steps';
+import { WeekOverWeek } from '@/components/week-over-week';
 import { ThemedText } from '@/components/themed-text';
 import { Card, Pill, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -37,6 +38,8 @@ export default function ProgressScreen() {
     <Screen>
       <ThemedText type="subtitle">Progress</ThemedText>
       <PhilosopherGuide message={theoSays(grew, !!latest)} />
+
+      <WeekOverWeek />
 
       {showSteps && <StartingSteps map={latest} details={data.areaDetails} />}
 
