@@ -18,6 +18,7 @@ import { Welcome } from '@/components/welcome';
 import { BodyFont, Colors } from '@/constants/theme';
 import { hasAgreed } from '@/lib/consent';
 import { isSetupComplete } from '@/lib/setup';
+import { AccountabilityProvider } from '@/state/accountability';
 import { AuthProvider, useAuth } from '@/state/auth';
 import { ReminderProvider } from '@/state/reminders';
 import { StoreProvider, useStore } from '@/state/store';
@@ -61,11 +62,13 @@ export default function TabLayout() {
       <AuthProvider>
         <StoreProvider>
           <SyncBridge />
-          <ReminderProvider>
-            <AnimatedSplashOverlay />
-            <Main />
-            <DialogHost />
-          </ReminderProvider>
+          <AccountabilityProvider>
+            <ReminderProvider>
+              <AnimatedSplashOverlay />
+              <Main />
+              <DialogHost />
+            </ReminderProvider>
+          </AccountabilityProvider>
         </StoreProvider>
       </AuthProvider>
     </ThemeProvider>

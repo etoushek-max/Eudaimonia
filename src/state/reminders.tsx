@@ -23,6 +23,7 @@ import {
   type ReminderSettings,
 } from '@/lib/reminders';
 import { authHeader } from '@/lib/supabase';
+import { useAccountability } from '@/state/accountability';
 import { useStore } from '@/state/store';
 
 const LINES_KEY = 'eudaimonia:reminder-lines';
@@ -50,6 +51,7 @@ const ReminderContext = createContext<Reminders | null>(null);
 
 export function ReminderProvider({ children }: { children: ReactNode }) {
   const { data, loaded, setReminders } = useStore();
+  const { active: serverNudges } = useAccountability();
   const settings = data.reminders ?? DEFAULT_REMINDERS;
   const [lines, setLines] = useState<ReminderLines | null>(null);
   const [scheduled, setScheduled] = useState(0);
@@ -149,13 +151,14 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
         plan: data.plan,
         lines,
         answered,
+        serverNudges,
       });
       (settings.enabled ? scheduleReminders(plan) : cancelReminders().then(() => 0))
         .then(setScheduled)
         .catch((e) => console.warn('Could not schedule reminders', e));
     }, 1000);
     return () => clearTimeout(t);
-  }, [loaded, settings, data.habits, data.log, data.plan, lines, answered, wake]);
+  }, [loaded, settings, data.habits, data.log, data.plan, lines, answered, wake, serverNudges]);
 
   const update = useCallback(
     (patch: Partial<ReminderSettings>) => setReminders({ ...settings, ...patch }),

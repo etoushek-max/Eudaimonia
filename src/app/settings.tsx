@@ -3,6 +3,7 @@
 import { router } from 'expo-router';
 import { Linking, Pressable } from 'react-native';
 
+import { AccountabilitySettings } from '@/components/accountability-settings';
 import { ReminderSettings } from '@/components/reminder-settings';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, confirm, notify, Row, Screen } from '@/components/ui';
@@ -79,6 +80,7 @@ export default function SettingsScreen() {
       </Card>
 
       <ReminderSettings />
+      <AccountabilitySettings />
 
       <Card>
         <ThemedText type="smallBold">Influences & coaching style</ThemedText>

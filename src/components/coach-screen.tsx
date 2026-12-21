@@ -57,6 +57,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     area?: string;
     lifemap?: string;
     influences?: string;
+    /** With start=regroup: the habit the accountability partner saw slipping. */
+    habit?: string;
   }>();
   const {
     data,
@@ -182,13 +184,19 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     }
   };
 
-  // Deep links: ?start=plan (Me, calendar), ?start=improve&area=Body (an area's Progress page), ?start=review
+  // Deep links: ?start=plan (Me, calendar), ?start=improve&area=Body (an area's Progress page), ?start=review,
+  // ?start=regroup&habit=<id> (the accountability partner's nudge after repeated misses)
   useEffect(() => {
     if (params.start === 'improve' && !busy) {
       // The area comes from the URL: only one on their life map is sent to the coach.
       const area = params.area && typeof data.lifeMaps.at(-1)?.scores[params.area] === 'number' ? params.area : null;
       router.setParams({ start: undefined, area: undefined });
       if (area) send(`How can I improve my ${area}?`);
+    } else if (params.start === 'regroup' && !busy) {
+      // From the accountability partner's Regroup nudge: only a habit they actually have is named.
+      const habit = data.habits.find((h) => h.id === params.habit);
+      router.setParams({ start: undefined, habit: undefined });
+      send(habit ? `${habit.name} keeps slipping. Can we regroup on it?` : "Something keeps slipping. Can we regroup?");
     } else if ((params.start === 'review' || params.start === 'plan') && !busy) {
       const start = params.start;
       router.setParams({ start: undefined });

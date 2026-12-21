@@ -60,7 +60,7 @@ Life areas (long-term roadmap):
 
 ### Not in MVP
 
-Health/screen-time integrations, community/social features, payments, area coaches beyond the launch set, accountability buddy, Google/Microsoft calendar accounts, the agentic coach (phase 2).
+Health/screen-time integrations, community/social features, payments, area coaches beyond the launch set, Google/Microsoft calendar accounts, the agentic coach (phase 2).
 
 ## Day-one value
 
@@ -174,7 +174,20 @@ Principle: a reminder is support when it's the user's own plan, nagging when it'
 
 **Calendar (launch):** write habit events to the phone's own calendars (Google/iCloud/Outlook via the device; no account sign-in). Short encouragement in the event title, longer message in notes. Only the next 1–2 weeks are written, with varied text, refreshed when the app is opened.
 
-**Later:** accountability buddy (a friend gets a weekly summary/nudge); Google/Microsoft calendar accounts for fresh text per event and free-time-aware scheduling.
+**Later:** Google/Microsoft calendar accounts for fresh text per event and free-time-aware scheduling.
+
+## Accountability partner
+
+Opt-in (Settings). Like a paid coach who notices: Theo follows up on anything with a set time, and gets closer to the time when things slip. Setup and internals: [accountability.md](accountability.md).
+
+- **Rules decide when; AI writes a few of the words.** A server loop runs every 5 minutes (pg_cron). Code picks each nudge's time and channel; a cheap model rewrites only the follow-up, the text and the Regroup offer, with fixed lines as fallback.
+- **The ladder, by support level per habit:** sticking (≥70% of the last week done) gets one push at the time; normal gets a push at the time, a follow-up at +30 min, a text at +60; after one miss, a heads-up an hour before too; after two in a row, closer all round (−60, −15, 0, +20 push; +45 text).
+- **Answer on the notification:** Done / Later (30 min) / Skip. Texts take DONE / LATER / SKIP (and "yes" to "did it happen?"). Three hours with no answer counts as a miss.
+- **Being ignored escalates, within limits** (this replaces "back off when ignored" when the partner is on): push → text, never in quiet hours, at most 2 texts a day, only to a number the user confirmed by replying YES.
+- **Repeated misses: stop pushing, offer a Regroup.** After 3 misses in 7 days, one push opens a Regroup on that habit (once a week per habit); for 3 days after, no heads-ups or texts for it unless they get back on track.
+- **Buddy (optional):** a friend the user names, who must reply YES themselves. One text at most a week per habit, after N misses in 7 days (user picks 2–5), worded as an invitation to check in, never a report; the habit is named only if the user allows. The user gets a heads-up on the nudge before the miss that would trigger it.
+- **No voice calls** from the partner (phase 2 voice stays a separate, booked feature).
+- **Safety:** a text mentioning suicide or self-harm gets an immediate reply pointing to 988 / 911 and a trusted person; the partner never coaches by text. STOP / HELP / START work everywhere.
 
 ## Security & privacy
 
@@ -275,6 +288,7 @@ Drawn from established research and philosophy:
 
 - 2026-11-26 — Coach instructions v0.2: Ryff lens, self-determination theory section, flourishing pulse (tap card, every two weeks), safety check before habits, habit growth paths (Next step column), Relationships widened to community and groups (stored name unchanged). Research summary in docs/research-basis.md.
 - 2026-12-06 — Reminders (first step toward the agentic coach): local phone notifications for the evening check-in, week-plan tasks and opt-in habit nudges, plus up to 3 coach-chosen touchpoints a week (with a visible reason). A daily cheap-model pass writes the words from the user's goals; code enforces the limits (frequency ceiling, quiet hours, daily cap, back-off, fade, discreet mode). After the coach saves a plan or habits, the app asks whether to add them to the calendar. Server-sent push (reminders while the app hasn't been opened for days) comes with EAS Hosting and a development build.
+- 2026-12-20 — Accountability partner (opt-in): a server loop every 5 minutes nudges at each timed habit or task, escalating closer to the time with each miss (push, then an SMS the user confirmed), with Done / Later / Skip on the notification and by text. After repeated misses it stops escalating and offers a Regroup. Optional buddy gets at most one text a week, after double opt-in. No voice calls. Replaces "back off when ignored" for users who turn it on; local habit nudges step aside so nothing doubles.
 - 2026-12-06 — Coach switched to OpenAI `gpt-5-mini` on a paid key (model set in `.env`, so it can move to a newer model); voice transcription also moved to OpenAI (`gpt-4o-mini-transcribe`), Gemini kept as fallback.
 - 2026-12-17 — OpenAI retired `gpt-5-mini`; the coach moved to its successor `gpt-6.1-terra` (low reasoning for chat, none for check-ins).
 - 2026-12-06 — Sign-in with Apple (iPhone, native) and Google (browser sheet), plus email; sign-in comes after Theo's intro (life map, make it yours) and before the first session, with "Already have an account?" at the start for returning users.

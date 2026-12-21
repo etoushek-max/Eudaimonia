@@ -20,6 +20,7 @@ Built by David and Ethan. Status: prototype. It runs in Expo Go and the browser,
 - **Settings (⚙):**
   - life map, area breakdowns, influences and coaching style
   - reminders: phone notifications whose words the coach writes
+  - accountability partner: Theo follows up at each habit's time, gets closer to the time when things slip, texts if you opt in, offers a Regroup after repeated misses, and can text a buddy you choose ([how it works](docs/accountability.md))
   - account and sync, terms, and delete all data
 
 The coach works from named, evidence-based methods, including Motivational Interviewing, Self-Determination Theory, WOOP, Tiny Habits and Ryff's well-being model. It also has an area playbook for each coached area: Body, Time & attention, and Relationships. See [docs/research-basis.md](docs/research-basis.md).
@@ -77,5 +78,6 @@ After editing the coach instructions or playbooks (`src/coach/`), run `node scri
 - [Running the app](docs/running-the-app.md): setup, deployment, architecture map.
 - [Research basis](docs/research-basis.md): the science behind the coaching.
 - [Prototype guide](docs/prototype-guide.md): the two-week coach test plan.
+- [Accountability partner](docs/accountability.md): the nudge loop, SMS, buddy, and setup.
 - [Coach instructions](src/coach/coach-instructions.md) and [area playbooks](src/coach/playbooks/).
 - [AGENTS.md](AGENTS.md): rules for writing Expo code in this repo.

@@ -232,6 +232,11 @@ export interface PlanInput {
   /** Days with a check-in conversation or a logged habit. */
   answered: Set<string>;
   now?: Date;
+  /**
+   * The accountability partner (server) is nudging this phone for anything with a set time, with
+   * Done / Later / Skip buttons and follow-ups. Local nudges for those step aside so nothing doubles.
+   */
+  serverNudges?: boolean;
 }
 
 /** Everything to schedule for the next 7 days, soonest first, within the code's limits. */
@@ -283,7 +288,7 @@ export function planReminders(input: PlanInput): Reminder[] {
 
     // One-off tasks from the week plan: their own plan, quoted back.
     if (s.planNudges) {
-      for (const item of plan.filter((p) => p.date === key && !p.done)) {
+      for (const item of plan.filter((p) => p.date === key && !p.done && !(input.serverNudges && p.time))) {
         const custom = l?.plan[item.id];
         day.push({
           id: `plan-${item.id}`,
@@ -297,7 +302,7 @@ export function planReminders(input: PlanInput): Reminder[] {
     }
 
     // Pre-habit nudges (opt-in), skipped once a habit sticks or it's already logged today.
-    if (s.habitNudges) {
+    if (s.habitNudges && !input.serverNudges) {
       habits.forEach((h, n) => {
         if (!h.time || !isScheduled(h, key) || isSticking(h, log, now) || log[key]?.[h.id]) return;
         const own = l?.habits[h.id];

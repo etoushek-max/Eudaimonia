@@ -18,3 +18,21 @@ export async function scheduleReminders(_reminders: Reminder[]): Promise<number>
 export async function cancelReminders(): Promise<void> {}
 
 export function useReminderTaps(_ready: boolean) {}
+
+export const COMMITMENT_CATEGORY = 'commitment';
+export type CommitmentReply = 'done' | 'later' | 'skip';
+export interface CommitmentAction {
+  reply: CommitmentReply;
+  commitment: string;
+  kind: 'habit' | 'plan';
+  id: string;
+  date: string;
+}
+
+export async function getPushToken(): Promise<string | null> {
+  return null;
+}
+
+export function onCommitmentAction(_listener: (a: CommitmentAction) => void): () => void {
+  return () => undefined;
+}
