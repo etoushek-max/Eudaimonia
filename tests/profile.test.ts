@@ -1,6 +1,6 @@
 // Run: npx tsx tests/profile.test.ts
 import assert from 'node:assert/strict';
-import { extractProfile, parseHabits, parseVisionPicture, withoutProfile } from '../src/lib/profile';
+import { extractProfile, parseHabits, parseVisionPicture, visionItems, withoutProfile } from '../src/lib/profile';
 import { buildIcs } from '../src/lib/ics';
 
 const reply = `Here's your vision.
@@ -77,4 +77,33 @@ assert.equal(parseHabits(bareProfile)[0].name, 'Walk');
 const bareView = withoutProfile(bareReply);
 assert.ok(bareView.hadProfile && bareView.text.startsWith('Lovely work.') && !bareView.text.includes('Vision Profile') && bareView.text.includes('# Choices'));
 assert.equal(withoutProfile('No profile here.').hadProfile, false);
+// Me tab: Theo's own sections (notes, pulse numbers, coaching style) are hidden; the rest reads plainly.
+{
+  const shown = visionItems(`# Vision Profile — Ethan
+Last updated: 2026-12-20
+
+## Coaching style
+balanced · Check-ins: daily, 8pm
+
+## My eudaimonia (in my words)
+Strong, present, building something.
+
+## Active habits (max 3)
+| Habit | Area | Time | When / where (their words) | Tiny version | Obstacle → plan | Next step |
+|---|---|---|---|---|---|---|
+| Gym | Body | 18:00 | straight from work | clothes on | tired → bag in car | 4x a week |
+
+## Flourishing pulse
+| Date | Purpose | Growth | Relationships | Self-acceptance | Autonomy | Daily life | Comment |
+|---|---|---|---|---|---|---|---|
+| 2026-12-01 | 7 | 9 | 8 | 8 | 9 | 7 | |
+
+## Coach notes
+- money is a worry right now`);
+  const text = JSON.stringify(shown);
+  assert.doesNotMatch(text, /Coach notes|COACH NOTES|money is a worry|PULSE|7 · 9|balanced|Last updated|Vision Profile/);
+  assert.match(text, /IN MY WORDS/);
+  assert.deepEqual(shown.find((i) => i.kind === 'habit'), { kind: 'habit', name: 'Gym', details: 'straight from work' });
+}
+
 console.log('profile + calendar tests passed');

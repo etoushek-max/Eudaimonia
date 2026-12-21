@@ -7,6 +7,7 @@ import {
   respond,
   saveSettings,
   SettingsError,
+  testPush,
   type AccountabilityRow,
   type SettingsPatch,
 } from '@/server/accountability';
@@ -47,7 +48,7 @@ export async function GET(request: Request) {
 
 /**
  * POST { action: 'settings', patch } | { action: 'token', token, platform } | { action: 'untoken', token }
- *    | { action: 'respond', commitment, reply: 'done' | 'skip' | 'later' }
+ *    | { action: 'respond', commitment, reply: 'done' | 'skip' | 'later' } | { action: 'testpush' }
  */
 export async function POST(request: Request) {
   const userId = await signedIn(request);
@@ -83,6 +84,8 @@ export async function POST(request: Request) {
         if (typeof body.token === 'string') await removePushToken(userId, body.token);
         return Response.json({ ok: true });
       }
+      case 'testpush':
+        return Response.json(await testPush(userId));
       case 'respond': {
         const reply = body.reply;
         if (typeof body.commitment !== 'string' || (reply !== 'done' && reply !== 'skip' && reply !== 'later')) return bad('Invalid reply.');

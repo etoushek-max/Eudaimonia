@@ -37,6 +37,8 @@ interface Store {
   agreeToTerms: () => void;
   /** Theo's tour of the tabs: mark it done, or show it again. */
   setTourDone: (done: boolean) => void;
+  /** They answered the weekly look-back: the next one is due in a week. */
+  markLookBack: () => void;
   setReminders: (settings: ReminderSettings) => void;
   resetAll: () => void;
   /** Replace everything (used when the account's data is merged in at sign-in). */
@@ -184,6 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     (done: boolean) => setData((d) => ({ ...d, tourDoneAt: done ? new Date().toISOString() : null })),
     [],
   );
+  const markLookBack = useCallback(() => setData((d) => ({ ...d, lookBackAt: new Date().toISOString() })), []);
   const setReminders = useCallback((reminders: ReminderSettings) => setData((d) => ({ ...d, reminders })), []);
   const resetAll = useCallback(() => setData(EMPTY_DATA), []);
   const replaceData = useCallback((next: AppData) => setData(cleanData(next)), []);
@@ -209,6 +212,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removePlanItem,
       agreeToTerms,
       setTourDone,
+      markLookBack,
       setReminders,
       resetAll,
       replaceData,
@@ -233,6 +237,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       removePlanItem,
       agreeToTerms,
       setTourDone,
+      markLookBack,
       setReminders,
       resetAll,
       replaceData,

@@ -45,6 +45,8 @@ interface Accountability {
   /** Save a change. Returns an error message to show, or null. */
   save: (patch: AccountabilityPatch) => Promise<string | null>;
   refresh: () => void;
+  /** Ask the server to push to this account's phones. Returns a line to show. */
+  testPush: () => Promise<string>;
 }
 
 const Ctx = createContext<Accountability | null>(null);
@@ -141,6 +143,26 @@ export function AccountabilityProvider({ children }: { children: ReactNode }) {
 
   const refresh = useCallback(() => setWake((w) => w + 1), []);
 
+  const testPush = useCallback(async () => {
+    // Register this phone first, in case it hasn't been yet.
+    const token = await getPushToken();
+    if (!token) return 'This phone can’t get push notifications yet: allow notifications, and use the App Store / TestFlight build (not Expo Go).';
+    await call('POST', { action: 'token', token, platform: Platform.OS });
+    setTokenOk(true);
+    try {
+      const res = await fetch('/api/accountability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...(await authHeader()) },
+        body: JSON.stringify({ action: 'testpush' }),
+      });
+      const r = (await res.json().catch(() => ({}))) as { devices?: number; ok?: boolean; error?: string };
+      if (!res.ok) return r.error ?? 'The server couldn’t send it.';
+      return r.ok ? `Sent to ${r.devices} device${r.devices === 1 ? '' : 's'}. It should arrive in a few seconds.` : 'Expo didn’t accept the push. Check the push credentials (see docs/accountability.md).';
+    } catch {
+      return 'No connection. Try again in a moment.';
+    }
+  }, []);
+
   const value = useMemo(
     () => ({
       available,
@@ -148,8 +170,9 @@ export function AccountabilityProvider({ children }: { children: ReactNode }) {
       active: available && Boolean(settings?.enabled) && tokenOk,
       save,
       refresh,
+      testPush,
     }),
-    [available, settings, tokenOk, save, refresh],
+    [available, settings, tokenOk, save, refresh, testPush],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

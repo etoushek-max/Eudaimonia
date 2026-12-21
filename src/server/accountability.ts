@@ -544,6 +544,19 @@ export async function registerPushToken(userId: string, token: string, platform:
   return !error;
 }
 
+/** "Send a test from the server": a push to each of their devices. Returns how many were accepted. */
+export async function testPush(userId: string): Promise<{ devices: number; ok: boolean }> {
+  const c = db();
+  const { data } = await c.from('push_tokens').select('token').eq('user_id', userId);
+  const tokens = ((data ?? []) as { token: string }[]).map((t) => t.token);
+  if (!tokens.length) return { devices: 0, ok: false };
+  const r = await sendPush(
+    tokens.map((to) => ({ to, title: 'Theo', body: 'Your accountability partner can reach this phone. 👋', data: { url: '/' } })),
+  );
+  if (r.deadTokens.length) await c.from('push_tokens').delete().eq('user_id', userId).in('token', r.deadTokens);
+  return { devices: tokens.length - r.deadTokens.length, ok: r.ok };
+}
+
 export async function removePushToken(userId: string, token: string): Promise<void> {
   await db().from('push_tokens').delete().eq('user_id', userId).eq('token', token);
 }

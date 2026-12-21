@@ -1,12 +1,16 @@
 import { router } from 'expo-router';
+import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { FinishSetup } from '@/components/finish-setup';
+import { PeriodBars } from '@/components/period-bars';
 import { PhilosopherGuide } from '@/components/philosopher-guide';
+import { StartingSteps } from '@/components/starting-steps';
 import { ThemedText } from '@/components/themed-text';
-import { Card, Row, Screen } from '@/components/ui';
+import { Card, Pill, Row, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { overTime } from '@/lib/discipline';
 import { mapAreas } from '@/lib/life-map';
 import { thenVsNow } from '@/lib/progress';
 import { PULSE_QUESTIONS } from '@/lib/pulse';
@@ -15,6 +19,7 @@ import { useStore } from '@/state/store';
 
 export default function ProgressScreen() {
   const { data, loaded } = useStore();
+  const [unit, setUnit] = useState<'week' | 'month'>('week');
   if (!loaded) return <Screen>{null}</Screen>;
   // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
   if (!isSetupComplete(data)) return <FinishSetup title="Progress" />;
@@ -25,11 +30,44 @@ export default function ProgressScreen() {
   const grew = first && latest ? thenVsNow(first.scores, latest.scores).filter((c) => c.change > 0).length : 0;
   const pulseChange = data.pulses.length > 1 ? thenVsNow(data.pulses[0].scores, data.pulses.at(-1)!.scores) : [];
   const pulseLabel = (k: string) => PULSE_QUESTIONS.find((q) => q.key === k)?.label ?? k;
+  const time = overTime(data, unit);
+  const showSteps = !!latest && data.habits.length < 3;
 
   return (
     <Screen>
       <ThemedText type="subtitle">Progress</ThemedText>
       <PhilosopherGuide message={theoSays(grew, !!latest)} />
+
+      {showSteps && <StartingSteps map={latest} details={data.areaDetails} />}
+
+      <View style={styles.section}>
+        <Row style={styles.between}>
+          <ThemedText type="smallBold">Over time</ThemedText>
+          <Row>
+            <Pill label="Weeks" selected={unit === 'week'} onPress={() => setUnit('week')} />
+            <Pill label="Months" selected={unit === 'month'} onPress={() => setUnit('month')} />
+          </Row>
+        </Row>
+        <Card>
+          <ThemedText type="small">Doing what you said you would</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            Habits on their days, plus tasks you planned. The faded bar is this {unit} so far.
+          </ThemedText>
+          <PeriodBars labels={time.labels} values={time.followThrough} max={1} format={(v) => `${Math.round(v * 100)}%`} />
+        </Card>
+        {time.areas.map((a) => (
+          <Card key={a.area}>
+            <ThemedText type="small">{a.area} · life map score</ThemedText>
+            <PeriodBars labels={time.labels} values={a.values} max={10} format={(v) => String(v)} />
+          </Card>
+        ))}
+        {time.pulse.some((v) => v !== null) && (
+          <Card>
+            <ThemedText type="small">How life feels · pulse average</ThemedText>
+            <PeriodBars labels={time.labels} values={time.pulse} max={10} format={(v) => String(v)} />
+          </Card>
+        )}
+      </View>
 
       {latest && (
         <View style={styles.section}>
@@ -53,7 +91,7 @@ export default function ProgressScreen() {
         <Card>
           {pulseChange.length === 0 ? (
             <ThemedText type="small" themeColor="textSecondary">
-              Every two weeks Theo asks how life feels. Once there are two, you will see here how far you have come.
+              Every week Theo asks how life feels. Once there are two, you will see here how far you have come.
             </ThemedText>
           ) : (
             <>

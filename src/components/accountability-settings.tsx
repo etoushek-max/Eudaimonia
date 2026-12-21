@@ -22,7 +22,7 @@ const statusLine = (s: ConsentStatus, who: string) =>
         : '';
 
 export function AccountabilitySettings() {
-  const { available, settings: s, save } = useAccountability();
+  const { available, settings: s, save, testPush } = useAccountability();
   const { settings: reminders } = useReminders();
   const theme = useTheme();
   const input = [styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }];
@@ -208,6 +208,7 @@ export function AccountabilitySettings() {
       )}
 
       <Row>
+        <Button label="Send a test nudge" kind="secondary" small disabled={busy} onPress={async () => notify('Test nudge', await testPush())} />
         <Button label="Turn off accountability" kind="secondary" small disabled={busy} onPress={() => run({ enabled: false })} />
       </Row>
     </Card>

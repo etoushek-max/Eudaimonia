@@ -1,5 +1,6 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
@@ -10,16 +11,72 @@ import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey } from '@/lib/dates';
 import { AREAS, type Area } from '@/lib/types';
 import { DAY_SHORT, fromKey, isScheduled, weekKeys, type PlanItem } from '@/lib/week';
+import { phoneEvents, type PhoneEvent } from '@/lib/phone-calendar';
 import { HOME } from '@/lib/routes';
 import { useStore } from '@/state/store';
 import { FinishSetup } from '@/components/finish-setup';
 import { isSetupComplete } from '@/lib/setup';
+
+const PHONE_KEY = 'eudaimonia:phone-calendar';
 
 export default function WeekScreen() {
   const { data, loaded, setStatus, togglePlanItem, removePlanItem } = useStore();
   const theme = useTheme();
   const [offset, setOffset] = useState(0);
   const [selected, setSelected] = useState<string | null>(null);
+  // The phone's own calendar, shown next to habits and plans once they've said yes.
+  const [showPhone, setShowPhone] = useState<boolean | null>(null);
+  const [events, setEvents] = useState<PhoneEvent[]>([]);
+  const [phoneNote, setPhoneNote] = useState<string | null>(null);
+  const weekStart = (() => {
+    const b = new Date();
+    b.setDate(b.getDate() + offset * 7);
+    return weekKeys(b)[0];
+  })();
+
+  useEffect(() => {
+    AsyncStorage.getItem(PHONE_KEY)
+      .then((v) => setShowPhone(v === 'on'))
+      .catch(() => setShowPhone(false));
+  }, []);
+
+  useEffect(() => {
+    if (!showPhone) return;
+    let live = true;
+    const b = new Date();
+    b.setDate(b.getDate() + offset * 7);
+    phoneEvents(weekKeys(b), false).then((r) => {
+      if (!live) return;
+      if (r.status === 'ok') {
+        setEvents(r.events);
+        setPhoneNote(null);
+      } else setPhoneNote(r.status === 'denied' ? 'Calendar access is off. Turn it on for Eudaimonia in your phone’s Settings.' : null);
+    });
+    return () => {
+      live = false;
+    };
+  }, [showPhone, offset, weekStart]);
+
+  const connectPhone = async () => {
+    const r = await phoneEvents(weekKeys(new Date()), true);
+    if (r.status === 'ok') {
+      await AsyncStorage.setItem(PHONE_KEY, 'on').catch(() => undefined);
+      setShowPhone(true);
+      setEvents(r.events);
+      setPhoneNote(null);
+    } else
+      setPhoneNote(
+        r.status === 'denied'
+          ? 'Calendar access is off. Turn it on for Eudaimonia in your phone’s Settings.'
+          : 'Your phone calendar needs the latest version of the app.',
+      );
+  };
+  const hidePhone = async () => {
+    await AsyncStorage.setItem(PHONE_KEY, 'off').catch(() => undefined);
+    setShowPhone(false);
+    setEvents([]);
+  };
+
   if (!loaded) return <Screen underHeader>{null}</Screen>;
   // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
   if (!isSetupComplete(data)) return <FinishSetup title="This week" />;
@@ -116,21 +173,28 @@ export default function WeekScreen() {
         </Card>
       )}
 
-      {/* Whole-week view: daily habits once at the top instead of on every day. Tap a day to tick them off. */}
-      {shown.length > 1 && data.habits.some((h) => !h.days) && (
+      <Row style={styles.between}>
+        <ThemedText type="small" themeColor="textSecondary" style={styles.flex}>
+          {showPhone ? 'Showing your phone’s calendar too.' : 'See your phone’s calendar events here as well.'}
+        </ThemedText>
+        <Button
+          label={showPhone ? 'Hide phone calendar' : 'Show phone calendar'}
+          kind="secondary"
+          small
+          onPress={showPhone ? hidePhone : connectPhone}
+        />
+      </Row>
+      {phoneNote && (
         <ThemedText type="small" themeColor="textSecondary">
-          Every day:{' '}
-          {data.habits
-            .filter((h) => !h.days)
-            .map((h) => h.name)
-            .join(', ')}{' '}
-          — tap a day above to tick them off.
+          {phoneNote}
         </ThemedText>
       )}
 
       {shown.map((key) => {
         const items = itemsOn(key);
-        const habits = habitsOn(key).filter((h) => shown.length === 1 || h.days);
+        // Every habit on every day it runs, daily ones included.
+        const habits = habitsOn(key);
+        const phone = showPhone ? events.filter((e) => e.date === key) : [];
         const canLog = key <= today;
         return (
           <View key={key} style={styles.dayList}>
@@ -142,11 +206,23 @@ export default function WeekScreen() {
               })}
               {key === today ? ' · today' : ''}
             </ThemedText>
-            {items.length === 0 && habits.length === 0 && (
+            {items.length === 0 && habits.length === 0 && phone.length === 0 && (
               <ThemedText type="small" themeColor="textSecondary">
-                {shown.length > 1 && data.habits.some((h) => !h.days) ? 'Just your daily habits.' : 'Free day.'}
+                Free day.
               </ThemedText>
             )}
+            {phone
+              .sort((a, b) => (a.time || '00').localeCompare(b.time || '00'))
+              .map((e) => (
+                <View key={e.id} style={[styles.row, styles.phoneRow, { borderColor: theme.backgroundSelected }]}>
+                  <View style={styles.flex}>
+                    <ThemedText>{e.title}</ThemedText>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      Calendar · {e.allDay ? 'all day' : e.time}
+                    </ThemedText>
+                  </View>
+                </View>
+              ))}
             {items.map((item) => (
               <PlanRow
                 key={item.id}
@@ -155,7 +231,7 @@ export default function WeekScreen() {
                 onRemove={() => removePlanItem(item.id)}
               />
             ))}
-            {habits.map((h) => {
+            {[...habits].sort((a, b) => (a.time || '99').localeCompare(b.time || '99')).map((h) => {
               const status = data.log[key]?.[h.id];
               return (
                 <Pressable
@@ -330,6 +406,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.light.border,
   },
+  phoneRow: { borderStyle: 'dashed' },
   rowMain: {
     flex: 1,
     flexDirection: 'row',

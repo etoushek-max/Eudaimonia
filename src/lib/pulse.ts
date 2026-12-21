@@ -1,6 +1,6 @@
 // Flourishing pulse: six 1–10 questions, one per dimension of Carol Ryff's model of psychological
 // well-being. Original wording (not items from Ryff's published scale). Taken at the end of the first
-// session and every two weeks after, so change over the two-week test is visible.
+// session and every week after, at the weekly look-back.
 // Shared by the app and the server (validation + coach context).
 
 export type PulseKey = 'purpose' | 'growth' | 'relationships' | 'selfAcceptance' | 'autonomy' | 'dailyLife';
@@ -14,7 +14,7 @@ export const PULSE_QUESTIONS: readonly { key: PulseKey; label: string; question:
   { key: 'dailyLife', label: 'Daily life', question: 'How well are you keeping on top of the demands of everyday life?' },
 ];
 
-export const PULSE_INTERVAL_DAYS = 14;
+export const PULSE_INTERVAL_DAYS = 7;
 const MAX_COMMENT = 200;
 const DAY_MS = 24 * 60 * 60 * 1000;
 

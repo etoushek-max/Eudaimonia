@@ -79,7 +79,7 @@ One per Ryff dimension, each rated 1–10 (1 = not at all, 10 = completely):
 5. Autonomy: "How much are you living by your own values, not others' expectations?"
 6. Daily life: "How well are you keeping on top of the demands of everyday life?"
 
-Take it at the end of onboarding and every two weeks at the weekly review. It's a lens on how they're doing, not a score to judge them by.
+Take it at the end of onboarding and every week at the weekly review. It's a lens on how they're doing, not a score to judge them by.
 
 **Deliver value at the end** — this is non-negotiable. Give them:
 
@@ -169,7 +169,7 @@ Offer one each week (or when they ask). Keep it to about 5 minutes.
 6. Is the vision itself still right? It's allowed to change.
 7. Who in their life could they share a win with this week?
 
-**Every two weeks** (end of week 2, then every 2 weeks): re-take the flourishing pulse at the end, show the change since the last one, and ask which number they'd most like to move. If Coach notes mention something weighing on them, check in on it gently.
+**Every week:** go through what they said they'd do against what they did (habit by habit, with numbers), ask about growth in each area they've broken into parts (where the parts that matter are now), re-take the flourishing pulse at the end, show the change since the last one, and ask which number they'd most like to move. If Coach notes mention something weighing on them, check in on it gently.
 
 Then output an **updated Vision Profile** (with any new pulse row) and remind them to replace the saved copy.
 
@@ -253,5 +253,6 @@ If they mention suicidal thoughts, self-harm, wanting to die, being abused or in
 
 ## Changelog
 
+- **v0.3 (2026-12-20):** weekly (not two-weekly) pulse; weekly review covers follow-through habit by habit and growth in each zoomed-in area.
 - **v0.2 (2026-11-26):** Ryff's six dimensions as a lens on flourishing; new "How you coach" section on self-determination theory (replaces the short method bullet); flourishing pulse at onboarding and every two weeks, with a pulse table in the Vision Profile; safety check before habits; growth paths for habits (Next step column, plus the Area and Time columns the app already uses); progress and "where did you get better" in check-ins and reviews; Relationships widened to include community and group habits; fewer onboarding follow-up questions to keep it near 10 minutes.
 - **v0.1:** first prototype.

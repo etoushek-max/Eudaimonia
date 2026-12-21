@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
+import Svg, { Circle, G, Path, Text as SvgText, TSpan } from 'react-native-svg';
 
 import { ChooseAreas } from '@/components/life-map-areas';
 import { MicButton } from '@/components/mic-button';
@@ -19,7 +19,7 @@ import {
   guideReact,
   guideWhy,
 } from '@/lib/guide';
-import { areaShort, isComplete, LIFE_AREAS, orderAreas, type LifeMap } from '@/lib/life-map';
+import { FOCUS_PICK, isComplete, LIFE_AREAS, orderAreas, wheelLabel, type LifeMap } from '@/lib/life-map';
 
 const FOCUS_COLOUR = '#E0A526';
 
@@ -41,9 +41,52 @@ function arc(cx: number, cy: number, r: number, a0: number, a1: number) {
   return `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y}`;
 }
 
+/** An annular slice of a wedge, between two radii (the change since the last map). */
+function band(cx: number, cy: number, r0: number, r1: number, a0: number, a1: number) {
+  const o0 = point(cx, cy, r1, a0);
+  const o1 = point(cx, cy, r1, a1);
+  const i1 = point(cx, cy, r0, a1);
+  const i0 = point(cx, cy, r0, a0);
+  const large = a1 - a0 > Math.PI ? 1 : 0;
+  return `M ${o0.x} ${o0.y} A ${r1} ${r1} 0 ${large} 1 ${o1.x} ${o1.y} L ${i1.x} ${i1.y} A ${r0} ${r0} 0 ${large} 0 ${i0.x} ${i0.y} Z`;
+}
+
+export const GROWTH_COLOUR = '#3FA66B';
+export const DROP_COLOUR = '#D9534F';
+const LABEL_FONT = 10;
+const LINE_HEIGHT = 13;
+const FONT = 'system-ui, -apple-system, Roboto, sans-serif';
+
+/** Rough width of a label line in the wheel's font. */
+const textWidth = (line: string) => line.length * LABEL_FONT * 0.56;
+
 /**
- * The life map wheel: one wedge per chosen area. The colour fills out to where they are now; the
- * soft light beyond it, out to the dotted edge (their full potential), is their room for growth.
+ * The biggest wheel that leaves room for every full label where it sits: side labels need width,
+ * labels above and below need height. Never smaller than 40% of the half-width.
+ */
+export function wheelRadius(names: string[], size: number): number {
+  const c = size / 2;
+  let R = c - 30;
+  const step = (2 * Math.PI) / Math.max(1, names.length);
+  names.forEach((name, i) => {
+    const mid = -Math.PI / 2 + (i + 0.5) * step;
+    const lines = wheelLabel(name);
+    const w = Math.max(...lines.map(textWidth));
+    const h = lines.length * LINE_HEIGHT;
+    const cos = Math.abs(Math.cos(mid));
+    const sin = Math.abs(Math.sin(mid));
+    if (cos > 0.3) R = Math.min(R, (c - w - 4) / cos - 8);
+    else R = Math.min(R, c - w / 2 - 4);
+    if (sin > 0.3) R = Math.min(R, (c - h - 8) / sin - 8);
+  });
+  return Math.max(c * 0.4, R);
+}
+
+/**
+ * The life map wheel: one wedge per chosen area, labelled with the area's full name. The colour fills
+ * out to where they are now; the soft light beyond it, out to the dotted edge (their full potential),
+ * is their room for growth. Compared with an earlier map, the change is a whole band of colour:
+ * green where an area grew, red where it dropped.
  */
 export function LifeMapWheel({
   scores,
@@ -51,32 +94,29 @@ export function LifeMapWheel({
   focus = [],
   previous,
   highlight,
-  size = 300,
+  size: sizeProp,
 }: {
   scores: Record<string, number | undefined>;
   /** Areas to draw, in order. Defaults to the scored areas. */
   areas?: string[];
   focus?: string[];
   previous?: Record<string, number> | null;
-  /** The area being rated right now. */
+  /** The area being rated right now: its whole wedge is outlined. */
   highlight?: string;
+  /** Default: the screen's width (less the page margins), so full names fit around it. */
   size?: number;
 }) {
   const theme = useTheme();
+  const { width } = useWindowDimensions();
+  const size = sizeProp ?? Math.max(260, Math.min(420, width - 32));
   const names = areas ?? orderAreas(Object.keys(scores).filter((k) => scores[k] !== undefined));
   const c = size / 2;
-  const R = c - Math.min(58, size * 0.2); // room for labels around the wheel
+  const R = wheelRadius(names, size);
   if (names.length === 0) {
     return (
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} accessibilityLabel="Your life map wheel, empty">
-        <Circle cx={c} cy={c} r={R} fill={theme.sketch} opacity={0.35} stroke={theme.sun} strokeDasharray="2 3" />
-        <SvgText
-          x={c}
-          y={c + 4}
-          fontSize={12}
-          fontFamily="system-ui, -apple-system, Roboto, sans-serif"
-          fill={theme.textSecondary}
-          textAnchor="middle">
+        <Circle cx={c} cy={c} r={c - 58} fill={theme.sketch} opacity={0.35} stroke={theme.sun} strokeDasharray="2 3" />
+        <SvgText x={c} y={c + 4} fontSize={12} fontFamily={FONT} fill={theme.textSecondary} textAnchor="middle">
           Your wheel
         </SvgText>
       </Svg>
@@ -93,48 +133,50 @@ export function LifeMapWheel({
         const mid = (a0 + a1) / 2;
         const score = scores[name];
         const before = previous?.[name];
-        const label = point(c, c, R + 10, mid);
+        const lines = wheelLabel(name);
         const cos = Math.cos(mid);
+        const sin = Math.sin(mid);
+        const label = point(c, c, R + 8, mid);
         const anchor = cos > 0.3 ? 'start' : cos < -0.3 ? 'end' : 'middle';
+        // Labels above the wheel grow upwards, below it downwards, beside it around the middle.
+        const top =
+          label.y + 4 + (sin < -0.3 ? -(lines.length - 1) * LINE_HEIGHT : sin > 0.3 ? 6 : -((lines.length - 1) * LINE_HEIGHT) / 2);
         const isFocus = focus.includes(name);
         const isHighlight = highlight === name;
+        const grew = score && before && score > before;
+        const dropped = score && before && score < before;
         return (
           <G key={name}>
             {/* Room for growth: soft light out to their potential */}
             <Path
               d={wedge(c, c, R, a0, a1)}
               fill={score ? theme.sun : theme.sketch}
-              opacity={score ? 0.22 : isHighlight ? 0.9 : 0.5}
+              opacity={score ? (isHighlight ? 0.4 : 0.22) : isHighlight ? 0.9 : 0.5}
             />
             {score ? (
               <Path d={wedge(c, c, (R * score) / 10, a0, a1)} fill={isFocus ? FOCUS_COLOUR : theme.accent} />
             ) : null}
-            {/* Their full potential */}
-            <Path
-              d={arc(c, c, R, a0, a1)}
-              stroke={isHighlight ? theme.accent : theme.sun}
-              strokeWidth={isHighlight ? 3 : 1.5}
-              strokeDasharray={isHighlight ? undefined : '2 3'}
-              fill="none"
-            />
-            {before ? (
-              <Path
-                d={arc(c, c, (R * before) / 10, a0, a1)}
-                stroke={theme.text}
-                strokeWidth={2}
-                strokeDasharray="4 3"
-                fill="none"
-              />
-            ) : null}
+            {/* Change since the last map, as a whole band */}
+            {grew ? <Path d={band(c, c, (R * before) / 10, (R * score) / 10, a0, a1)} fill={GROWTH_COLOUR} opacity={0.85} /> : null}
+            {dropped ? <Path d={band(c, c, (R * score) / 10, (R * before) / 10, a0, a1)} fill={DROP_COLOUR} opacity={0.45} /> : null}
+            {/* Their full potential (the whole wedge outlined while it's being rated) */}
+            {isHighlight ? (
+              <Path d={wedge(c, c, R, a0, a1)} stroke={theme.accent} strokeWidth={3} strokeLinejoin="round" fill="none" />
+            ) : (
+              <Path d={arc(c, c, R, a0, a1)} stroke={theme.sun} strokeWidth={1.5} strokeDasharray="2 3" fill="none" />
+            )}
             <SvgText
-              x={label.x}
-              y={label.y + 4}
-              fontSize={12}
-              fontFamily="system-ui, -apple-system, Roboto, sans-serif"
+              y={top}
+              fontSize={LABEL_FONT}
+              fontFamily={FONT}
               fontWeight={isFocus || isHighlight ? 'bold' : 'normal'}
               fill={isFocus ? FOCUS_COLOUR : isHighlight ? theme.accent : theme.textSecondary}
               textAnchor={anchor}>
-              {areaShort(name)}
+              {lines.map((line, n) => (
+                <TSpan key={n} x={label.x} dy={n === 0 ? 0 : LINE_HEIGHT}>
+                  {line}
+                </TSpan>
+              ))}
             </SvgText>
           </G>
         );
@@ -146,7 +188,7 @@ export function LifeMapWheel({
 
 type Step = 'choose' | 'rate' | 'focus' | 'why';
 
-/** Onboarding's first step (and retakes), guided by the philosopher: choose areas, rate each against their potential, pick the one that would make the biggest difference, say why. */
+/** Onboarding's first step (and retakes), guided by the philosopher: choose areas, rate each against their potential, pick the two that would make the biggest difference, say why. */
 export function LifeMapForm({
   initial,
   previous,
@@ -193,7 +235,7 @@ export function LifeMapForm({
       setIndex(0);
       setSaid(`${GUIDE_RATE_INTRO}\n\n${guideAsk(ordered[0])}`);
     } else if (s === 'focus') {
-      setFocus((f) => f.filter((x) => ordered.includes(x)).slice(0, 1));
+      setFocus((f) => f.filter((x) => ordered.includes(x)).slice(0, FOCUS_PICK));
       setSaid(GUIDE_FOCUS);
     } else if (s === 'why') {
       setSaid(guideWhy(!!retake));
@@ -217,8 +259,9 @@ export function LifeMapForm({
     }
   };
 
-  // One area: the one that would make the biggest difference.
-  const toggleFocus = (name: string) => setFocus((f) => (f.includes(name) ? [] : [name]));
+  // Two areas: the ones that would make the biggest difference. A third tap swaps out the oldest pick.
+  const toggleFocus = (name: string) =>
+    setFocus((f) => (f.includes(name) ? f.filter((x) => x !== name) : [...f, name].slice(-FOCUS_PICK)));
 
   const finish = () => {
     const chosenCustom = ordered.filter((a) => !ours.has(a));
@@ -244,19 +287,19 @@ export function LifeMapForm({
       {(ordered.length > 0 || step === 'choose') && (
         <View style={styles.wheel}>
           <LifeMapWheel
-            size={step === 'choose' ? 200 : 300}
+            size={step === 'choose' ? 200 : undefined}
             scores={step === 'choose' ? {} : scored}
             areas={ordered}
             focus={step === 'focus' || step === 'why' ? focus : []}
             previous={step === 'choose' ? null : before}
             highlight={step === 'rate' ? current : undefined}
           />
-          {step !== 'choose' && <Legend />}
+          {step !== 'choose' && <Legend compare={!!before} />}
         </View>
       )}
       {before && step !== 'choose' && (
         <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-          Dashed line: your last map ({new Date(previous!.takenAt).toLocaleDateString()})
+          Green and red: the change since your last map ({new Date(previous!.takenAt).toLocaleDateString()})
         </ThemedText>
       )}
 
@@ -343,7 +386,11 @@ export function LifeMapForm({
           </Row>
           <Row>
             <Button label="Back" kind="secondary" onPress={() => goTo('rate')} />
-            <Button label="Next" disabled={focus.length === 0} onPress={() => goTo('why')} />
+            <Button
+              label={focus.length < FOCUS_PICK && ordered.length > 1 ? `Pick ${FOCUS_PICK - focus.length} more` : 'Next'}
+              disabled={focus.length < Math.min(FOCUS_PICK, ordered.length)}
+              onPress={() => goTo('why')}
+            />
           </Row>
         </>
       )}
@@ -390,10 +437,22 @@ export function LifeMapForm({
   );
 }
 
-function Legend() {
+function Legend({ compare }: { compare?: boolean }) {
   const theme = useTheme();
   return (
     <Row style={styles.legend}>
+      {compare && (
+        <>
+          <View style={[styles.swatch, { backgroundColor: GROWTH_COLOUR }]} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Grew
+          </ThemedText>
+          <View style={[styles.swatch, { backgroundColor: DROP_COLOUR, opacity: 0.45 }]} />
+          <ThemedText type="small" themeColor="textSecondary">
+            Dropped
+          </ThemedText>
+        </>
+      )}
       <View style={[styles.swatch, { backgroundColor: theme.accent }]} />
       <ThemedText type="small" themeColor="textSecondary">
         Where you are
@@ -454,7 +513,7 @@ const styles = StyleSheet.create({
     flexWrap: 'nowrap',
     gap: Spacing.two,
   },
-  legend: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two },
+  legend: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   swatch: { width: 12, height: 12, borderRadius: 3 },
   scale: { flexDirection: 'row', gap: 4 },
   dot: {

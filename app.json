@@ -59,7 +59,19 @@
       ],
       "expo-asset",
       "expo-image",
-      "expo-status-bar"
+      "expo-status-bar",
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "Eudaimonia shows your calendar events next to your habits and plans, so you can plan around them."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#E8825F"
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

@@ -63,7 +63,7 @@ function putThread(t: Tables, thread: string, messages: ChatMessage[]) {
 export function appDataToRows(d: AppData): Tables {
   const t = emptyTables();
 
-  if (d.profile !== null || d.profileUpdatedAt !== null || d.influences || d.consent || d.tourDoneAt || d.reminders) {
+  if (d.profile !== null || d.profileUpdatedAt !== null || d.influences || d.consent || d.tourDoneAt || d.reminders || d.lookBackAt) {
     put(t.user_state, USER_STATE_KEY, {
       vision_profile: d.profile,
       profile_updated_at: ts(d.profileUpdatedAt),
@@ -76,6 +76,7 @@ export function appDataToRows(d: AppData): Tables {
         consent: d.consent,
         tourDoneAt: d.tourDoneAt,
         reminders: d.reminders,
+        lookBackAt: d.lookBackAt,
       },
     });
   }
@@ -117,6 +118,7 @@ export function rowsToAppData(t: Tables): AppData {
         consent?: Consent | null;
         tourDoneAt?: string | null;
         reminders?: ReminderSettings | null;
+        lookBackAt?: string | null;
       }
     | undefined;
 
@@ -148,6 +150,7 @@ export function rowsToAppData(t: Tables): AppData {
     influences: state?.influences ?? null,
     consent: state?.consent ?? null,
     tourDoneAt: state?.tourDoneAt ?? null,
+    lookBackAt: state?.lookBackAt ?? null,
     reminders: parseReminderSettings(state?.reminders),
     habits: dataOf<Habit>(t.habits).sort((a, b) => (a.createdAt ?? '').localeCompare(b.createdAt ?? '')),
     log,
@@ -210,8 +213,8 @@ export function apply(base: Tables, changes: Changes): Tables {
   return out;
 }
 
-type UserState = Pick<AppData, 'profile' | 'profileUpdatedAt' | 'influences' | 'consent' | 'tourDoneAt' | 'reminders'>;
-const USER_FIELDS = ['profile', 'profileUpdatedAt', 'influences', 'consent', 'tourDoneAt', 'reminders'] as const;
+type UserState = Pick<AppData, 'profile' | 'profileUpdatedAt' | 'influences' | 'consent' | 'tourDoneAt' | 'reminders' | 'lookBackAt'>;
+const USER_FIELDS = ['profile', 'profileUpdatedAt', 'influences', 'consent', 'tourDoneAt', 'reminders', 'lookBackAt'] as const;
 
 const userState = (t: Tables): UserState | null =>
   (t.user_state[USER_STATE_KEY]?.data as UserState | undefined) ?? null;

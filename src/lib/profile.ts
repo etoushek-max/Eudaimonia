@@ -85,3 +85,64 @@ export function parseVisionPicture(profile: string): { area: string; scene: stri
     .filter((m): m is RegExpMatchArray => m !== null)
     .map((m) => ({ area: m[1].trim(), scene: m[2].trim() }));
 }
+
+// ── The vision as the Me tab shows it ─────────────────────────────────────────────────────────
+
+export type VisionItem =
+  | { kind: 'title' | 'section' | 'sub' | 'text' | 'bullet'; text: string }
+  | { kind: 'habit'; name: string; details: string };
+
+/**
+ * Sections written for Theo, not for reading: his notes, the pulse numbers (they live on Progress)
+ * and the coaching style (in Settings).
+ */
+const COACH_ONLY = /^(coach notes|flourishing pulse|coaching style)/i;
+
+/** Friendlier names for the sections that are shown. */
+const RENAME: [RegExp, string][] = [
+  [/^my eudaimonia/i, 'In my words'],
+  [/^areas/i, 'What I’m working towards'],
+  [/^vision picture/i, 'What it will look like'],
+  [/^active habits/i, 'My habits'],
+];
+
+/** Turn the Vision Profile's simple markdown (headings, bullets) into display items, minus Theo's own sections. */
+export function visionItems(profile: string): VisionItem[] {
+  const items: VisionItem[] = [];
+  let headerSeen = false;
+  let hidden = false;
+  for (const raw of profile.split('\n')) {
+    const line = raw.trim();
+    if (!line) continue;
+    if (line.startsWith('## ')) {
+      const heading = line.slice(3).trim();
+      hidden = COACH_ONLY.test(heading);
+      if (hidden) continue;
+      headerSeen = false;
+      items.push({ kind: 'section', text: (RENAME.find(([re]) => re.test(heading))?.[1] ?? heading).toUpperCase() });
+      continue;
+    }
+    if (line.startsWith('# ')) {
+      hidden = false;
+      continue; // "Vision Profile — Ethan": the card already says whose vision it is.
+    }
+    if (hidden || /^last updated:/i.test(line)) continue;
+    if (line.startsWith('### ')) items.push({ kind: 'sub', text: line.slice(4) });
+    else if (line.startsWith('|')) {
+      const cells = line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      if (cells.every((c) => /^:?-*:?$/.test(c))) continue;
+      if (!headerSeen) {
+        headerSeen = true;
+        continue;
+      }
+      // Habit | Area | Time | When / where | Tiny | Obstacle | Next step: just the habit and its plan.
+      const [name, , , when = ''] = cells;
+      items.push({ kind: 'habit', name, details: cells.length >= 6 ? when : (cells[1] ?? '') });
+    } else if (/^[-*] /.test(line)) {
+      items.push({ kind: 'bullet', text: line.slice(2).replace(/\(5 yrs\)/i, '(5 years)') });
+    }
+    else items.push({ kind: 'text', text: line });
+  }
+  return items;
+}
+

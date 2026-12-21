@@ -45,6 +45,26 @@ const week = dailyOpener({ habits: [walk], log: {}, profileUpdatedAt: new Date(2
 assert.match(week, /It's been a week\. How did it go/);
 assert.deepEqual(extractChoices(week)?.options, ['Went well', 'Some of it', 'Not much', 'Not today']);
 
+// Its own weekly timer: a fresh Vision Profile no longer pushes the look-back away…
+const due = dailyOpener({
+  habits: [walk],
+  log: {},
+  profileUpdatedAt: recent,
+  startedAt: new Date(2026, 11, 1).toISOString(),
+  now: evening,
+});
+assert.match(due, /It's been a week/);
+// …and answering one starts the next week.
+const answered = dailyOpener({
+  habits: [walk],
+  log: {},
+  profileUpdatedAt: recent,
+  startedAt: new Date(2026, 11, 1).toISOString(),
+  lookBackAt: new Date(2026, 11, 14).toISOString(),
+  now: evening,
+});
+assert.doesNotMatch(answered, /It's been a week/);
+
 // Habit log from the coach.
 const reply = 'Nice work!\n\n```\n# Habit log\n- evening walk | done\n- 3 Minutes Breathing | missed\n- Unknown thing | done\n```';
 assert.deepEqual(extractHabitLog(reply, [walk, breathe]), [

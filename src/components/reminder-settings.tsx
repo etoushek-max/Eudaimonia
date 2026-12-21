@@ -4,6 +4,7 @@ import { StyleSheet, Switch, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Pill, Row } from '@/components/ui';
+import { sendTestNotification } from '@/lib/notifications';
 import { fromKey } from '@/lib/week';
 import type { CheckinFrequency } from '@/lib/reminders';
 import { useReminders } from '@/state/reminders';
@@ -106,6 +107,19 @@ export function ReminderSettings() {
       )}
 
       <Row>
+        <Button
+          label="Send me a test"
+          kind="secondary"
+          small
+          onPress={async () =>
+            notify(
+              'Test reminder',
+              (await sendTestNotification().catch(() => false))
+                ? 'It arrives in about 5 seconds.'
+                : 'Notifications are off for Eudaimonia. Turn them on in your phone’s Settings.',
+            )
+          }
+        />
         <Button label="Turn off reminders" kind="secondary" small onPress={() => update({ enabled: false })} />
       </Row>
     </Card>

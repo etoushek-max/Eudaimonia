@@ -36,3 +36,7 @@ export async function getPushToken(): Promise<string | null> {
 export function onCommitmentAction(_listener: (a: CommitmentAction) => void): () => void {
   return () => undefined;
 }
+
+export async function sendTestNotification(): Promise<boolean> {
+  return false;
+}

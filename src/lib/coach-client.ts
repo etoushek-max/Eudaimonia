@@ -23,6 +23,8 @@ export async function askCoach(args: {
   profile: string | null;
   habitLog: string;
   weekPlan: string;
+  /** What they said they'd do vs what they did, by week (see followThroughSummary). */
+  followThrough: string;
   lifeMap: LifeMap | null;
   previousLifeMap: LifeMap | null;
   influences: Influences | null;

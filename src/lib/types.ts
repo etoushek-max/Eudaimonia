@@ -48,7 +48,7 @@ export interface AppData {
   lifeMaps: LifeMap[];
   /** "Zoom in" breakdowns of life-map areas into parts, oldest first. */
   areaDetails: AreaDetail[];
-  /** Flourishing pulses, oldest first (six 1–10 scores, every two weeks). */
+  /** Flourishing pulses, oldest first (six 1–10 scores, weekly at the look-back). */
   pulses: Pulse[];
   /** One-off plan items for the week (from the coach's weekly plan or added by hand). */
   plan: PlanItem[];
@@ -58,6 +58,8 @@ export interface AppData {
   consent: Consent | null;
   /** When Theo's tour of the tabs was finished or skipped; null shows it (after setup). */
   tourDoneAt: string | null;
+  /** When they last answered Theo's weekly look-back (so it comes once a week, whatever else changes). */
+  lookBackAt: string | null;
   /** Check-ins, nudges and the coach's own reminders; null until they turn them on. */
   reminders: ReminderSettings | null;
 }
@@ -76,5 +78,6 @@ export const EMPTY_DATA: AppData = {
   influences: null,
   consent: null,
   tourDoneAt: null,
+  lookBackAt: null,
   reminders: null,
 };

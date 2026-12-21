@@ -53,7 +53,7 @@ Until both exist the job runs and does nothing.
 
 ### 4. Push
 
-Remote push needs a development or store build (not Expo Go on Android) and push credentials: run `npx eas-cli@latest credentials` (iOS: an APNs key; Android: FCM V1). The Done / Later / Skip buttons are JavaScript-only, so they ship over the air with EAS Update.
+Remote push needs a development or store build (not Expo Go on Android) built with the `expo-notifications` plugin in `app.json` (added 2026-12-20: it gives iOS the push entitlement, so builds before then can't get a push token), and push credentials: run `npx eas-cli@latest credentials` (iOS: an APNs key; Android: FCM V1 and `google-services.json`). To check a phone end to end: Settings → Reminders → **Send me a test** (local), then Settings → Accountability partner → **Send a test nudge** (from the server). The Done / Later / Skip buttons are JavaScript-only, so they ship over the air with EAS Update.
 
 ## Consent and limits (enforced in code)
 

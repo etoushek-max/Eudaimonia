@@ -11,7 +11,8 @@ import { OpenAI } from '@/server/openai';
 
 const MAX_MESSAGES = 300;
 const MAX_TEXT = 20_000;
-const MAX_AREA_DETAILS = 20;
+// Latest and previous breakdown for each of the 11 areas.
+const MAX_AREA_DETAILS = 24;
 const MAX_PULSES = 2;
 
 function bad(message: string, status = 400) {
@@ -31,6 +32,7 @@ function parse(body: unknown): CoachRequest | string {
   if (b.profile !== null && typeof b.profile !== 'string') return 'profile must be a string or null.';
   if (typeof b.today !== 'string' || typeof b.habitLog !== 'string') return 'today and habitLog are required.';
   if (b.weekPlan !== undefined && typeof b.weekPlan !== 'string') return 'weekPlan must be a string.';
+  if (b.followThrough !== undefined && typeof b.followThrough !== 'string') return 'followThrough must be a string.';
   const lifeMap = b.lifeMap == null ? null : parseLifeMap(b.lifeMap);
   const previousLifeMap = b.previousLifeMap == null ? null : parseLifeMap(b.previousLifeMap);
   if ((b.lifeMap != null && !lifeMap) || (b.previousLifeMap != null && !previousLifeMap)) return 'Invalid life map.';
@@ -57,6 +59,7 @@ function parse(body: unknown): CoachRequest | string {
     today: b.today.slice(0, 100),
     habitLog: b.habitLog.slice(0, MAX_TEXT),
     weekPlan: typeof b.weekPlan === 'string' ? b.weekPlan.slice(0, MAX_TEXT) : '',
+    followThrough: typeof b.followThrough === 'string' ? b.followThrough.slice(0, MAX_TEXT) : '',
     lifeMap,
     previousLifeMap,
     influences,

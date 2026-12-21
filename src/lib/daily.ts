@@ -5,7 +5,7 @@ import { dateKey } from './dates';
 import { AREAS, type Area, type ChatMessage, type Habit, type HabitLog, type LogStatus } from './types';
 import { isScheduled, type PlanItem } from './week';
 
-/** Days without a Vision Profile update before Theo offers to look back on the week. */
+/** Days since the last look-back (or since they started) before Theo offers the next one. */
 export const LOOK_BACK_DAYS = 7;
 
 /** Answers to the weekly "How did it go?"; the last one skips the look-back. */
@@ -22,12 +22,17 @@ const block = (title: string, lines: string[]) => `\`\`\`\n# ${title}\n${lines.m
 /**
  * Theo's first message of the day, written on the device (no AI call, so it's instant and free).
  * Morning: what's on today. Afternoon/evening: how it went, naming habits not ticked off yet.
- * Once a week (no Vision Profile update for LOOK_BACK_DAYS), it offers a look back instead.
+ * Once a week (LOOK_BACK_DAYS since they last answered one, or since they started), it offers a look
+ * back instead. It has its own timer: Theo updating the Vision Profile no longer pushes it back.
  */
 export function dailyOpener(opts: {
   habits: Habit[];
   log: HabitLog;
   profileUpdatedAt: string | null;
+  /** When they last answered the weekly look-back. */
+  lookBackAt?: string | null;
+  /** When they started (their first life map), for the first look-back. */
+  startedAt?: string | null;
   /** One-off things they planned or promised; today's unfinished ones are named too. */
   plan?: PlanItem[];
   now?: Date;
@@ -41,8 +46,9 @@ export function dailyOpener(opts: {
   const open = [...scheduled.filter((h) => !opts.log[today]?.[h.id]).map((h) => h.name), ...tasks];
   const names = (xs: string[]) => xs.join(', ');
 
-  const updated = opts.profileUpdatedAt ? new Date(opts.profileUpdatedAt).getTime() : NaN;
-  const daysSince = Number.isNaN(updated) ? 0 : Math.floor((now.getTime() - updated) / 86_400_000);
+  const anchor = opts.lookBackAt ?? opts.startedAt ?? opts.profileUpdatedAt;
+  const since = anchor ? new Date(anchor).getTime() : NaN;
+  const daysSince = Number.isNaN(since) ? 0 : Math.floor((now.getTime() - since) / 86_400_000);
   if (daysSince >= LOOK_BACK_DAYS) {
     return [
       `${greeting(hour)} It's been a week. How did it go with what you set out to do?`,

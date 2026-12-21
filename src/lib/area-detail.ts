@@ -3,12 +3,20 @@
 import { dateKey } from './dates';
 import type { LifeMap } from './life-map';
 
-/** Suggested parts for each coached area. Other areas get parts when they get a playbook. */
+/** Suggested parts for every life-map area (their own areas use only parts they add). */
 export const AREA_PARTS: Readonly<Record<string, readonly string[]>> = {
   // Weight-neutral: how the body feels and what it can do, never how it looks.
   Body: ['Sleep', 'Eating', 'Movement', 'Strength', 'Energy', 'Body image', 'Health & pain'],
+  'Mental health': ['Mood', 'Stress', 'Worry', 'Self-talk', 'Asking for help'],
   Relationships: ['Partner', 'Family', 'Friends', 'Community'],
   'Time & attention': ['Screens', 'Focus', 'Work hours', 'Free time'],
+  Career: ['Enjoying the work', 'Skills', 'Direction', 'Recognition', 'Work relationships'],
+  Money: ['Spending', 'Saving', 'Earning', 'Debt', 'Money worry'],
+  'Purpose & spirituality': ['Meaning', 'Values', 'Faith or practice', 'Reflection'],
+  'Contribution & service': ['Helping people', 'Volunteering', 'Giving', 'Mentoring'],
+  'Home & environment': ['Tidiness', 'Comfort', 'Nature & outdoors', 'Neighbourhood'],
+  'Learning & growth': ['Reading', 'New skills', 'Curiosity', 'Courses & study'],
+  'Play & rest': ['Fun', 'Hobbies', 'Rest', 'Holidays & breaks'],
 };
 
 /** One line under each part while rating, so everyone rates the same thing. */
@@ -28,6 +36,41 @@ export const PART_HINTS: Readonly<Record<string, string>> = {
   Focus: 'Being able to concentrate on what matters without getting pulled away.',
   'Work hours': 'How much of your life work takes up, and whether that feels right.',
   'Free time': 'Having time that’s truly yours, and using it in ways you enjoy.',
+  Mood: 'How you feel most days: lighter or heavier.',
+  Stress: 'How much pressure you carry, and how well you come down from it.',
+  Worry: 'How much your mind runs on what might go wrong.',
+  'Self-talk': 'How you speak to yourself, especially when things go badly.',
+  'Asking for help': 'How easily you reach out to people, or a professional, when you need to.',
+  'Enjoying the work': 'How much of your work day you actually like doing.',
+  Skills: 'How capable you feel at your work, and whether you’re getting better.',
+  Direction: 'Knowing where your career is heading, and wanting to go there.',
+  Recognition: 'Feeling seen and fairly rewarded for what you do.',
+  'Work relationships': 'How things are with the people you work with.',
+  Spending: 'Spending in line with what you value, without regret.',
+  Saving: 'Putting something aside, for later and for surprises.',
+  Earning: 'How you feel about what you earn and how you earn it.',
+  Debt: 'How manageable any debt feels. Skip this if you have none.',
+  'Money worry': 'How much money is on your mind.',
+  Meaning: 'Feeling your days add up to something that matters to you.',
+  Values: 'Living by what you believe in, day to day.',
+  'Faith or practice': 'Your faith, spiritual practice or tradition, if you have one.',
+  Reflection: 'Time to step back, think and notice how you’re living.',
+  'Helping people': 'Small, everyday ways you help the people around you.',
+  Volunteering: 'Giving your time to a cause or group.',
+  Giving: 'Giving money or things to causes you care about.',
+  Mentoring: 'Sharing what you know with someone earlier on their road.',
+  Tidiness: 'How ordered your space is, as much as you want it to be.',
+  Comfort: 'How good it feels to be at home.',
+  'Nature & outdoors': 'Time outside, in green or open space.',
+  Neighbourhood: 'How you feel about where you live and the people near you.',
+  Reading: 'Reading what you want to read, as much as you’d like.',
+  'New skills': 'Learning to do something new.',
+  Curiosity: 'Following questions and interests just because they pull you.',
+  'Courses & study': 'Formal learning: classes, courses, a qualification.',
+  Fun: 'Laughing, playing and doing things just because they’re enjoyable.',
+  Hobbies: 'Time for the things you love doing for their own sake.',
+  Rest: 'Real rest: switching off and recovering, not just collapsing.',
+  'Holidays & breaks': 'Getting proper time away.',
 };
 
 /** Parts that were renamed: ratings saved under the old name carry over. */
@@ -160,4 +203,69 @@ export function nextZoomIn(
   });
   const candidates = [...map.focus, ...moved].filter((area) => area in AREA_PARTS && !doneSinceMap.has(area));
   return candidates[0] ?? null;
+}
+
+// ── Re-rating parts in the weekly check-in ────────────────────────────────────────────────────
+// Theo asks how parts have moved with a "# Rerate" block ("- Body | Sleep" per line). The app shows a
+// card of 1–10 taps, saves a new breakdown for each area, and sends the change into the chat.
+
+export interface RerateItem {
+  area: string;
+  part: string;
+  /** Their latest rating of this part, if any. */
+  last: number | null;
+}
+
+export const MAX_RERATE = 6;
+const RERATE_FENCED = /```[a-z]*\s*\n#\s*Rerate\s*\n([\s\S]*?)```/i;
+const RERATE_TRAILING = /(?:^|\n)[ \t]*#{1,3}[ \t]*Rerate[ \t]*:?[ \t]*\r?\n((?:[ \t]*[-*][^\n]*(?:\n|$))+)\s*$/i;
+const findRerate = (text: string) => text.match(RERATE_FENCED) ?? text.match(RERATE_TRAILING);
+
+/** Parts the coach asked them to re-rate: only real parts of their zoomed-in areas. */
+export function extractRerate(text: string, details: AreaDetail[]): RerateItem[] {
+  const match = findRerate(text);
+  if (!match) return [];
+  const latest = latestDetails(details);
+  const items: RerateItem[] = [];
+  for (const line of match[1].split('\n')) {
+    const [rawArea, rawPart] = line.replace(/^[\s*-]+/, '').split('|').map((x) => x?.trim() ?? '');
+    if (!rawArea || !rawPart) continue;
+    const area = Object.keys(AREA_PARTS).find((a) => a.toLowerCase() === rawArea.toLowerCase());
+    const d = area ? latest.get(area) : undefined;
+    if (!area || !d) continue;
+    const part = Object.keys(d.scores).find((p) => p.toLowerCase() === rawPart.toLowerCase());
+    if (!part || items.some((i) => i.area === area && i.part === part)) continue;
+    items.push({ area, part, last: d.scores[part] ?? null });
+    if (items.length === MAX_RERATE) break;
+  }
+  return items;
+}
+
+/** The reply with the Rerate block removed, for the chat view. */
+export function withoutRerate(text: string): string {
+  const match = findRerate(text);
+  return (match ? text.replace(match[0], '') : text).trim();
+}
+
+/** New breakdowns (one per area) carrying their new ratings; other parts keep their last scores. */
+export function applyRerate(details: AreaDetail[], scores: { area: string; part: string; score: number }[], now = new Date()): AreaDetail[] {
+  const latest = latestDetails(details);
+  const byArea = new Map<string, AreaDetail>();
+  for (const s of scores) {
+    const base = byArea.get(s.area) ?? latest.get(s.area);
+    if (!base || !isRating(s.score)) continue;
+    byArea.set(s.area, { ...base, scores: { ...base.scores, [s.part]: s.score }, takenAt: now.toISOString() });
+  }
+  return [...byArea.values()];
+}
+
+/** What the app sends into the chat after they re-rate. */
+export function rerateAnswer(items: RerateItem[], scores: Record<string, number>): string {
+  const parts = items
+    .filter((i) => scores[`${i.area}|${i.part}`])
+    .map((i) => {
+      const now = scores[`${i.area}|${i.part}`];
+      return `${i.part} (${i.area}) ${now}${i.last !== null && i.last !== now ? `, was ${i.last}` : i.last === now ? ', same' : ''}`;
+    });
+  return `Where my parts are now: ${parts.join('; ')}.`;
 }

@@ -54,7 +54,7 @@ assert.deepEqual(recentPulses([third, first, second]), [second, first]);
 // Summary for the coach: latest, change since the previous one, and when the next is due.
 const summary = pulseSummary([first, second], new Date('2026-11-27T09:00:00.000Z'));
 assert.match(summary, /Latest \(2026-11-26\): Purpose 6 \(\+2\), Growth 5, Relationships 7, Self-acceptance 3, Autonomy 6, Daily life 4 \(-1\)/);
-assert.match(summary, /Next pulse due in 13 days/);
+assert.match(summary, /Next pulse due in 6 days/); // weekly
 assert.match(pulseSummary([first], new Date('2026-11-27T09:00:00.000Z')), /due now/);
 assert.match(pulseSummary([], new Date()), /none yet/);
 

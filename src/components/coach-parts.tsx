@@ -10,6 +10,7 @@ import { withoutChoices } from '@/lib/choices';
 import { withoutHabitLog } from '@/lib/daily';
 import { messageText, withoutProfile } from '@/lib/profile';
 import { withoutPulseRequest } from '@/lib/pulse';
+import { withoutRerate } from '@/lib/area-detail';
 import type { ChatMessage } from '@/lib/types';
 import { withoutWeekPlan } from '@/lib/week';
 
@@ -62,7 +63,7 @@ export function Bubble({ message }: { message: ChatMessage }) {
   const { text: withoutLog, hadLog, hadCommitments } = withoutHabitLog(withoutVision);
   const { text: withoutPlan, hadPlan } = withoutWeekPlan(withoutLog);
   // Removing blocks can leave runs of blank lines between the coach's sentences.
-  const text = withoutPulseRequest(withoutChoices(withoutPlan))
+  const text = withoutRerate(withoutPulseRequest(withoutChoices(withoutPlan)))
     .replace(/\n\s*\n\s*\n/g, '\n\n')
     .trim();
   if (!text && !hadProfile && !hadPlan && !hadLog && !hadCommitments) return null;

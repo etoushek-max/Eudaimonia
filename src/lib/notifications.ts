@@ -126,6 +126,24 @@ export async function scheduleReminders(reminders: Reminder[]): Promise<number> 
   return reminders.length;
 }
 
+/**
+ * A test notification in 5 seconds, so they can check notifications work on this phone.
+ * Returns false when notifications aren't allowed.
+ */
+export async function sendTestNotification(): Promise<boolean> {
+  if (!(await requestNotifications())) return false;
+  await ensureCategory();
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Theo',
+      body: 'This is how my reminders will look. Lock your phone to see it arrive.',
+      data: { url: '/' },
+    },
+    trigger: { type: Notifications.SchedulableTriggerInputTypes.TIME_INTERVAL, seconds: 5, channelId: CHANNEL },
+  });
+  return true;
+}
+
 export async function cancelReminders(): Promise<void> {
   await Notifications.cancelAllScheduledNotificationsAsync();
 }

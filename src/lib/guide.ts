@@ -51,7 +51,8 @@ export function guideReact(score: number): string {
 export const GUIDE_WHEEL_DONE =
   'Look at your wheel. The colour is where you are. The light beyond it, out to the dotted edge, is your room for growth.';
 
-export const GUIDE_FOCUS = 'Which one would make the biggest difference in your life to improve?';
+export const GUIDE_FOCUS =
+  'Which two would make the biggest difference in your life to improve? Pick two, and we will zoom in on each.';
 
 const GUIDE_PERSONAL = 'I will use this to give you the most personalised coaching I can.';
 

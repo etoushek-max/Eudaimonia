@@ -8,13 +8,16 @@ import { FlatList, StyleSheet, TextInput, View } from 'react-native';
 import { CalendarOffer } from '@/components/calendar-offer';
 import { CoachAvatar } from '@/components/coach-avatar';
 import { Bubble, Intro, Presence } from '@/components/coach-parts';
+import { AreaDetailForm } from '@/components/area-detail-form';
 import { InfluencesForm } from '@/components/influences-form';
 import { LifeMapForm } from '@/components/life-map';
 import { MicButton } from '@/components/mic-button';
 import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { PulseCard } from '@/components/pulse-card';
+import { RerateCard } from '@/components/rerate-card';
 import { SetupBar } from '@/components/setup-bar';
 import { SignIn } from '@/components/sign-in';
+import { StartingSteps } from '@/components/starting-steps';
 import { QuickReplies } from '@/components/quick-replies';
 import { ThemedText } from '@/components/themed-text';
 import { TodayStrip } from '@/components/today-strip';
@@ -23,7 +26,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useKeyboardVisible } from '@/hooks/use-keyboard-visible';
 import { useTheme } from '@/hooks/use-theme';
 import { askCoach, type CoachMode } from '@/lib/coach-client';
-import { recentDetails } from '@/lib/area-detail';
+import { applyRerate, AREA_PARTS, extractRerate, latestDetails, recentDetails, rerateAnswer } from '@/lib/area-detail';
 import { extractChoices } from '@/lib/choices';
 import {
   dailyOpener,
@@ -33,8 +36,11 @@ import {
   newCommitments,
   recentWindow,
   REMIND_ME,
+  WEEK_ANSWERS,
 } from '@/lib/daily';
 import { dateKey } from '@/lib/dates';
+import { followThroughSummary } from '@/lib/discipline';
+import type { AreaDetail } from '@/lib/area-detail';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
 import { extractProfile, messageText, withoutProfile } from '@/lib/profile';
@@ -43,6 +49,7 @@ import { hasPulseRequest, pulseAnswer, recentPulses, type Pulse } from '@/lib/pu
 import type { ChatMessage } from '@/lib/types';
 import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
 import { HOME } from '@/lib/routes';
+import { startingSteps, stepPrompt } from '@/lib/starting-steps';
 import { useAuth } from '@/state/auth';
 import { useReminders } from '@/state/reminders';
 import { useStore } from '@/state/store';
@@ -59,6 +66,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     influences?: string;
     /** With start=regroup: the habit the accountability partner saw slipping. */
     habit?: string;
+    /** With start=step (and area): the part of a focus area to start on ("Where to start"). */
+    part?: string;
   }>();
   const {
     data,
@@ -73,6 +82,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     addPulse,
     addPlanItem,
     togglePlanItem,
+    addAreaDetail,
+    markLookBack,
   } = useStore();
   const { markTalked, enable: enableReminders } = useReminders();
   // Onboarding "← Back" after the map is saved (sign-in or first session): revisit an earlier step.
@@ -80,6 +91,11 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   // First-time onboarding: life map first, then "Make it yours", then the first session.
   const [pendingMap, setPendingMap] = useState<LifeMap | null>(null);
   const [showInfluences, setShowInfluences] = useState(false);
+  // Right after picking focus areas: zoom into each in turn (first time and retakes), then "Where to start".
+  const [zoomQueue, setZoomQueue] = useState<string[] | null>(null);
+  const [showStart, setShowStart] = useState(false);
+  // A retake's message to Theo waits until its zoom-ins are done, so he sees the new parts.
+  const [retakeMap, setRetakeMap] = useState<LifeMap | null>(null);
   // "Already have an account? Sign in" at the very start of onboarding.
   const [returning, setReturning] = useState(false);
   const auth = useAuth();
@@ -112,6 +128,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           log: data.log,
           plan: data.plan,
           profileUpdatedAt: data.profileUpdatedAt,
+          lookBackAt: data.lookBackAt,
+          startedAt: data.lifeMaps[0]?.takenAt ?? null,
         });
         setCoachThread([...data.coachThread, { role: 'assistant', content: opener }]);
       });
@@ -129,6 +147,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     newMap?: LifeMap,
     newInfluences?: Influences,
     newPulse?: Pulse,
+    newDetails?: AreaDetail[],
   ) => {
     const content = text.trim();
     if (!content || busy) return;
@@ -136,7 +155,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     markTalked();
     // "Yes, remind me" (Theo's offer after a missed goal): reminders on, with a nudge before each habit.
     if (content === REMIND_ME) enableReminders({ habitNudges: true }).catch(() => undefined);
-    await run(messages, mode, newMap, newInfluences, newPulse);
+    // Answering the weekly "How did it go?" starts the next week's timer ("Not today" asks again tomorrow).
+    if (WEEK_ANSWERS.includes(content) && content !== WEEK_ANSWERS.at(-1)) markLookBack();
+    await run(messages, mode, newMap, newInfluences, newPulse, newDetails);
   };
 
   const run = async (
@@ -145,6 +166,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     newMap?: LifeMap,
     newInfluences?: Influences,
     newPulse?: Pulse,
+    newDetails?: AreaDetail[],
   ) => {
     // A map saved this moment isn't in `data` yet, so it's passed in directly.
     const maps = newMap ? [...data.lifeMaps, newMap] : data.lifeMaps;
@@ -160,10 +182,12 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
         profile: data.profile,
         habitLog: todaySummary(data.habits, data.log),
         weekPlan: weekSummary(data.plan, data.habits, data.log),
+        followThrough: followThroughSummary(data),
         lifeMap: maps.at(-1) ?? null,
         previousLifeMap: maps.at(-2) ?? null,
         influences: newInfluences ?? data.influences,
-        areaDetails: recentDetails(data.areaDetails),
+        // Breakdowns saved this moment (a re-rate) aren't in `data` yet either.
+        areaDetails: recentDetails(newDetails ? [...data.areaDetails, ...newDetails] : data.areaDetails),
         // A pulse sent this moment isn't in `data` yet, so it's passed in directly.
         pulses: recentPulses(newPulse ? [...data.pulses, newPulse] : data.pulses),
       });
@@ -185,13 +209,21 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   };
 
   // Deep links: ?start=plan (Me, calendar), ?start=improve&area=Body (an area's Progress page), ?start=review,
-  // ?start=regroup&habit=<id> (the accountability partner's nudge after repeated misses)
+  // ?start=regroup&habit=<id> (the accountability partner's nudge after repeated misses),
+  // ?start=step&area=Body&part=Sleep ("Where to start")
   useEffect(() => {
     if (params.start === 'improve' && !busy) {
       // The area comes from the URL: only one on their life map is sent to the coach.
       const area = params.area && typeof data.lifeMaps.at(-1)?.scores[params.area] === 'number' ? params.area : null;
       router.setParams({ start: undefined, area: undefined });
       if (area) send(`How can I improve my ${area}?`);
+    } else if (params.start === 'step' && !busy) {
+      // "Where to start": only a step from their own focus areas and ratings is sent.
+      const step = startingSteps(data.lifeMaps.at(-1), data.areaDetails)
+        .flatMap((a) => a.steps)
+        .find((x) => x.area === params.area && x.part === params.part);
+      router.setParams({ start: undefined, area: undefined, part: undefined });
+      if (step) send(stepPrompt(step));
     } else if (params.start === 'regroup' && !busy) {
       // From the accountability partner's Regroup nudge: only a habit they actually have is named.
       const habit = data.habits.find((h) => h.id === params.habit);
@@ -229,7 +261,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const lastText = last?.role === 'assistant' && !busy ? messageText(last) : '';
   // The pulse card wins over buttons if the coach asked for both.
   const askPulse = !!lastText && hasPulseRequest(lastText);
-  const choices = lastText && !askPulse ? extractChoices(lastText) : null;
+  // "Where are these parts now?" in the weekly check-in.
+  const rerate = lastText && !askPulse ? extractRerate(lastText, data.areaDetails) : [];
+  const choices = lastText && !askPulse && !rerate.length ? extractChoices(lastText) : null;
   // The coach just saved a plan or habits: offer to put them in the calendar (once per reply).
   const savedPlan = !!lastText && withoutWeekPlan(lastText).hadPlan;
   const savedHabits = !!lastText && withoutProfile(lastText).hadProfile && data.habits.length > 0;
@@ -296,6 +330,64 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
   const retake = !onboarding && params.lifemap === 'retake';
   const firstTime = !data.profile && data.lifeMaps.length === 0 && data.coachThread.length === 0;
+
+  // After the focus areas: zoom into each, one at a time (they can skip one), then see where to start.
+  const zoomArea = zoomQueue?.[0];
+  if (zoomArea && (pendingMap || retakeMap)) {
+    const map = pendingMap ?? retakeMap!;
+    const next = () => {
+      const rest = zoomQueue!.slice(1);
+      setZoomQueue(rest);
+      if (rest.length === 0) setShowStart(true);
+    };
+    return (
+      <Screen>
+        {onboarding && <SetupBar />}
+        <PhilosopherGuide
+          message={`Let's zoom in on ${zoomArea}${
+            zoomQueue!.length > 1 ? `, then ${zoomQueue!.slice(1).join(' and ')}` : ''
+          }. Rate each part, so we know exactly where to start.`}
+        />
+        <AreaDetailForm
+          key={zoomArea}
+          area={zoomArea}
+          overall={map.scores[zoomArea]}
+          previous={latestDetails(data.areaDetails).get(zoomArea) ?? null}
+          onCancel={next}
+          onDone={(detail) => {
+            addAreaDetail(detail);
+            next();
+          }}
+        />
+      </Screen>
+    );
+  }
+  if (showStart && (pendingMap || retakeMap)) {
+    const map = pendingMap ?? retakeMap!;
+    const done = () => {
+      setShowStart(false);
+      setZoomQueue(null);
+      if (pendingMap) setShowInfluences(true);
+      else {
+        setRetakeMap(null);
+        send("I've updated my life map.", 'chat');
+      }
+    };
+    return (
+      <Screen>
+        {onboarding && <SetupBar />}
+        <PhilosopherGuide
+          message={
+            startingSteps(map, data.areaDetails).some((a) => a.steps.length)
+              ? 'Here is where you could start. Small steps, in the parts with the most room to grow. We will pick together.'
+              : 'Thank you. That gives us a clear picture to work from.'
+          }
+        />
+        <StartingSteps map={map} details={data.areaDetails} onStep={null} title="Where you could start" />
+        <Button label={pendingMap ? 'Next: make it yours →' : 'Talk it through with Theo →'} onPress={done} />
+      </Screen>
+    );
+  }
   if (firstTime && pendingMap && showInfluences && !retake) {
     return (
       <Screen>
@@ -339,13 +431,20 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           previous={retake ? latest : null}
           onCancel={retake ? () => router.setParams({ lifemap: undefined }) : undefined}
           onDone={(map) => {
+            const toZoom = map.focus.filter((a) => a in AREA_PARTS);
             if (firstTime && !retake) {
               setPendingMap(map);
-              setShowInfluences(true);
+              if (toZoom.length) setZoomQueue(toZoom);
+              else setShowInfluences(true);
               return;
             }
             addLifeMap(map);
             if (retake) router.setParams({ lifemap: undefined });
+            if (retake && toZoom.length) {
+              setRetakeMap(map);
+              setZoomQueue(toZoom);
+              return;
+            }
             send(
               retake && latest ? "I've updated my life map." : "I've filled in my life map.",
               data.profile ? 'chat' : 'onboarding',
@@ -391,6 +490,20 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
                   onSend={(p) => {
                     addPulse(p);
                     send(pulseAnswer(p), undefined, undefined, undefined, p);
+                  }}
+                />
+              )}
+              {rerate.length > 0 && (
+                <RerateCard
+                  key={thread.length}
+                  items={rerate}
+                  onSend={(scores) => {
+                    const fresh = applyRerate(
+                      data.areaDetails,
+                      rerate.flatMap((i) => (scores[`${i.area}|${i.part}`] ? [{ area: i.area, part: i.part, score: scores[`${i.area}|${i.part}`] }] : [])),
+                    );
+                    fresh.forEach(addAreaDetail);
+                    send(rerateAnswer(rerate, scores), undefined, undefined, undefined, undefined, fresh);
                   }}
                 />
               )}

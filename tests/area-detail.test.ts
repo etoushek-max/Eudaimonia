@@ -9,7 +9,7 @@ import {
   PART_HINTS,
   type AreaDetail,
 } from '../src/lib/area-detail';
-import type { LifeMap } from '../src/lib/life-map';
+import { LIFE_AREAS, type LifeMap } from '../src/lib/life-map';
 
 const body: AreaDetail = {
   area: 'Body',
@@ -20,8 +20,10 @@ const body: AreaDetail = {
   takenAt: '2026-11-27T09:00:00.000Z',
 };
 
-// Coached areas have suggested parts.
-assert.deepEqual(Object.keys(AREA_PARTS).sort(), ['Body', 'Relationships', 'Time & attention']);
+// Every life-map area has suggested parts, and no part name is used twice.
+assert.deepEqual(Object.keys(AREA_PARTS).sort(), LIFE_AREAS.map((a) => a.name).sort());
+const allParts = Object.values(AREA_PARTS).flat();
+assert.equal(new Set(allParts).size, allParts.length);
 
 // Body: weight-neutral parts, about how the body feels and what it can do. Every suggested part has a hint.
 assert.deepEqual(AREA_PARTS.Body, ['Sleep', 'Eating', 'Movement', 'Strength', 'Energy', 'Body image', 'Health & pain']);

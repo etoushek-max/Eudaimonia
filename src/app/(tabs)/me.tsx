@@ -2,7 +2,7 @@
 // written by talking to Theo; this tab is for looking, with a few shortcuts.
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, Switch, View } from 'react-native';
+import { StyleSheet, Switch, useWindowDimensions, View } from 'react-native';
 
 import { FinishSetup } from '@/components/finish-setup';
 import { LifeMapWheel } from '@/components/life-map';
@@ -10,6 +10,7 @@ import { ProfileView } from '@/components/profile-view';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Row, Screen } from '@/components/ui';
 import { ZoomInPrompt } from '@/components/zoom-in';
+import { Spacing } from '@/constants/theme';
 import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey } from '@/lib/dates';
 import { HOME } from '@/lib/routes';
@@ -20,6 +21,7 @@ import { useStore } from '@/state/store';
 export default function MeScreen() {
   const { data, loaded } = useStore();
   const [discreet, setDiscreet] = useState(false);
+  const { width } = useWindowDimensions();
   if (!loaded) return <Screen>{null}</Screen>;
   // During setup (opened from "Main menu"): nothing to use yet, just a nudge back to the coach.
   if (!isSetupComplete(data)) return <FinishSetup title="Me" />;
@@ -53,12 +55,18 @@ export default function MeScreen() {
       {latest && (
         <Card>
           <ThemedText type="smallBold">My life map</ThemedText>
-          <View style={styles.center}>
-            <LifeMapWheel scores={latest.scores} focus={latest.focus} previous={comparable?.scores} />
+          {/* Edge to edge in the card, so the full area names fit around the wheel. */}
+          <View style={[styles.center, styles.bleed]}>
+            <LifeMapWheel
+              size={Math.min(420, width - 34)}
+              scores={latest.scores}
+              focus={latest.focus}
+              previous={comparable?.scores}
+            />
           </View>
           <ThemedText type="small" themeColor="textSecondary">
             Taken {new Date(latest.takenAt).toLocaleDateString()}
-            {comparable ? `. Dashed line: ${new Date(comparable.takenAt).toLocaleDateString()}` : ''}. Gold is where you
+            {comparable ? `. Green and red: change since ${new Date(comparable.takenAt).toLocaleDateString()}` : ''}. Gold is where you
             want to grow first.
           </ThemedText>
           <Button
@@ -117,4 +125,5 @@ export default function MeScreen() {
 const styles = StyleSheet.create({
   between: { justifyContent: 'space-between', flexWrap: 'nowrap', alignItems: 'center' },
   center: { alignItems: 'center' },
+  bleed: { marginHorizontal: -(Spacing.three + Spacing.one) },
 });

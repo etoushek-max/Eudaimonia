@@ -27,6 +27,8 @@ export const LIFE_AREAS: readonly LifeArea[] = [
 ];
 
 export const MAX_FOCUS = 3;
+/** Focus areas picked in the life map now (older maps may have up to MAX_FOCUS, or one). */
+export const FOCUS_PICK = 2;
 /** Areas of their own, beyond our list. */
 export const MAX_CUSTOM = 3;
 export const MAX_CUSTOM_LENGTH = 30;
@@ -118,6 +120,24 @@ export function orderAreas(names: Iterable<string>): string[] {
 export function mapAreas(map: Pick<LifeMap, 'scores'>): string[] {
   return orderAreas(Object.keys(map.scores));
 }
+
+/**
+ * The wheel label for an area, in full, as one or two lines ("Purpose &" / "spirituality").
+ * Their own areas wrap at a space; anything past two lines is trimmed.
+ */
+export function wheelLabel(name: string, maxLine = 14): string[] {
+  if (name.length <= maxLine) return [name];
+  const amp = name.indexOf(' & ');
+  if (amp > 0) return [name.slice(0, amp + 2), name.slice(amp + 3)].map((l) => clipLine(l, maxLine));
+  const words = name.split(' ');
+  let first = '';
+  while (words.length && `${first} ${words[0]}`.trim().length <= maxLine) first = `${first} ${words.shift()}`.trim();
+  if (!first) first = words.shift() ?? '';
+  const rest = words.join(' ');
+  return rest ? [clipLine(first, maxLine), clipLine(rest, maxLine)] : [clipLine(first, maxLine)];
+}
+
+const clipLine = (line: string, max: number) => (line.length <= max ? line : `${line.slice(0, max - 1)}…`);
 
 /** Short wheel label for an area (their own areas: first word, trimmed). */
 export function areaShort(name: string): string {
