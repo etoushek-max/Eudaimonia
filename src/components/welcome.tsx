@@ -8,29 +8,29 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Screen } from '@/components/ui';
 import { Shadows, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { CRISIS_DIRECTORY_URL, PROTOTYPE_AI_NOTICE, TERMS_URL } from '@/lib/consent';
+import { CRISIS_DIRECTORY_URL, PROTOTYPE_AI_NOTICE, TERMS_URL, TESTING_NOTICE } from '@/lib/consent';
 import { useStore } from '@/state/store';
 
 const PILLARS = [
   {
     icon: '🎯',
     title: 'Intention',
-    text: 'Get clear on what a flourishing life means to you, in your own words.',
+    text: 'We’ll get clear on what a flourishing life means to you, in your own words.',
   },
   {
     icon: '🧭',
     title: 'Objectives',
-    text: 'Turn that vision into a few clear goals in the parts of life that matter most right now.',
+    text: 'We’ll turn that vision into a few clear goals in the parts of life that matter most right now.',
   },
   {
     icon: '🤝',
     title: 'Accountability',
-    text: 'A coach who checks in, notices, and helps you get back on track — kindly, without shame.',
+    text: 'Your coach will actively check in, notice when you slip, and help you get back on track, kindly and without shame.',
   },
   {
     icon: '🌱',
     title: 'Daily progress',
-    text: 'Small daily steps that add up, day after day, to the life you’re building.',
+    text: 'You’ll take small steps each day, and see them add up to the life you’re creating.',
   },
 ] as const;
 
@@ -62,14 +62,18 @@ export function Welcome() {
             WELCOME TO EUDAIMONIA
           </ThemedText>
           <ThemedText type="title" style={styles.center} accessibilityRole="header">
-            Today you stop just living your life,{' '}
+            Stop just{' '}
+            <ThemedText type="title" style={styles.italic}>
+              living your life
+            </ThemedText>
+            ,{' '}
             <ThemedText type="title" themeColor="accent">
               and start creating it.
             </ThemedText>
           </ThemedText>
           <ThemedText themeColor="textSecondary" style={[styles.center, styles.lead]}>
-            Maybe for the first time ever, you’re getting serious and intentional about the life you most truly want.
-            That’s a big step. Here’s what’s about to unfold.
+            Daily coaching inspired by the ideas of leading coaches, authors and thinkers, across body, mind,
+            relationships, career, money and more.
           </ThemedText>
         </Animated.View>
       </View>
@@ -102,10 +106,10 @@ export function Welcome() {
         <Card>
           <ThemedText type="smallBold">🧡 A coach, not a therapist</ThemedText>
           <ThemedText>
-            We’ll go deep into the parts of your life that matter most. But this is not therapy, and Eudaimonia is not a
-            therapist. Eudaimonia is a coach: it’s here to help you get clear on your objectives and to achieve them.
-            It’s here to enable you. You are the creator of everything you create here.
+            We’ll go deep into the parts of your life that matter most. But note: this is not therapy, and Eudaimonia is
+            not a therapist. It’s a coach, here to help you get clear on what you want and go after it.
           </ThemedText>
+          <ThemedText type="smallBold">Your coach guides. You create.</ThemedText>
           <View style={[styles.inset, { backgroundColor: theme.accentSoft }]}>
             <ThemedText type="small">
               If you’re struggling or in crisis, please reach out to a person right now: call or text 988 in the US or
@@ -120,23 +124,32 @@ export function Welcome() {
         </Card>
 
         <Card>
-          <ThemedText type="smallBold">✨ Powered by AI, and AI can make mistakes</ThemedText>
+          <ThemedText type="smallBold">✨ AI can make mistakes</ThemedText>
           <ThemedText>
-            Your coach is artificial intelligence. It can be wrong, misunderstand you, or sound surer than it should.
-            Don’t trust it blindly. Weigh what it says, and for health, mental-health, medical, legal or financial
-            matters, seek help from a qualified professional.
+            Your coach is powered by AI, and AI can make mistakes. It can be wrong, misunderstand you, or sound surer
+            than it should. Don’t trust it blindly. Weigh what it says, and for health, mental-health, medical, legal or
+            financial matters, seek help from a qualified professional.
           </ThemedText>
         </Card>
 
         <Card>
           <ThemedText type="smallBold">🔒 Your privacy, protected</ThemedText>
           <ThemedText>
-            What you share here is personal, and we treat it that way: with the highest level of privacy and security.
-            No ads, and we never sell your data.
+            What you share here is personal, and we treat it that way. No ads, and we never sell your data.
           </ThemedText>
           <Pressable accessibilityRole="link" onPress={openTerms}>
             <ThemedText type="linkPrimary">Read our terms & conditions →</ThemedText>
           </Pressable>
+          {TESTING_NOTICE && (
+            <View style={[styles.inset, { backgroundColor: theme.backgroundSelected }]}>
+              <ThemedText type="smallBold">While we’re testing</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                Eudaimonia is in early testing (alpha/beta). What you type or say to your coach is sent to OpenAI to
+                create its replies. Use the same judgment you would with any AI chatbot, and leave out anything you
+                wouldn’t want to share.
+              </ThemedText>
+            </View>
+          )}
           {PROTOTYPE_AI_NOTICE && (
             <View style={[styles.inset, { backgroundColor: theme.backgroundSelected }]}>
               <ThemedText type="small" themeColor="textSecondary">
@@ -169,6 +182,7 @@ const styles = StyleSheet.create({
   heroText: { alignItems: 'center', gap: Spacing.three },
   eyebrow: { letterSpacing: 2 },
   center: { textAlign: 'center' },
+  italic: { fontStyle: 'italic' },
   lead: { fontSize: 18, lineHeight: 28, maxWidth: 560 },
   pillars: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.three },
   pillarWrap: { flexGrow: 1, flexBasis: 260 },

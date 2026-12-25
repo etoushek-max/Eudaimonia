@@ -5,6 +5,7 @@ import {
   Nunito_600SemiBold,
   Nunito_700Bold,
   Nunito_800ExtraBold,
+  Nunito_800ExtraBold_Italic,
 } from '@expo-google-fonts/nunito';
 import { useFonts } from 'expo-font';
 import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
@@ -49,6 +50,7 @@ export default function TabLayout() {
         { path: Nunito_600SemiBold, weight: 600 },
         { path: Nunito_700Bold, weight: 700 },
         { path: Nunito_800ExtraBold, weight: 800 },
+        { path: Nunito_800ExtraBold_Italic, weight: 800, style: 'italic' },
       ],
     },
   ]);

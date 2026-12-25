@@ -26,6 +26,12 @@ export const CRISIS_DIRECTORY_URL = 'https://findahelpline.com';
  */
 export const PROTOTYPE_AI_NOTICE = false;
 
+/**
+ * Shows the "While we're testing" note on the welcome screen: early testing, and what's sent to
+ * OpenAI. Turn off (or reword) when the app leaves beta or the coach moves to another provider.
+ */
+export const TESTING_NOTICE = true;
+
 export interface Consent {
   termsVersion: string;
   /** ISO timestamp of when they tapped "Yes, I agree". */
