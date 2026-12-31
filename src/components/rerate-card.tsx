@@ -6,7 +6,7 @@ import { RatingScale } from '@/components/life-map';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
-import type { RerateItem } from '@/lib/area-detail';
+import { partEnds, type RerateItem } from '@/lib/area-detail';
 
 export function RerateCard({ items, onSend }: { items: RerateItem[]; onSend: (scores: Record<string, number>) => void }) {
   const [scores, setScores] = useState<Record<string, number>>({});
@@ -18,7 +18,7 @@ export function RerateCard({ items, onSend }: { items: RerateItem[]; onSend: (sc
       <View style={styles.header}>
         <ThemedText type="smallBold">Where are these now?</ThemedText>
         <ThemedText type="small" themeColor="textSecondary">
-          1 = far from it, 10 = your full potential. Go with your gut.
+          1 is far from what you want, 10 is just how you want it. Go with your gut.
         </ThemedText>
       </View>
       {items.map((i) => (
@@ -33,7 +33,7 @@ export function RerateCard({ items, onSend }: { items: RerateItem[]; onSend: (sc
               </ThemedText>
             )}
           </View>
-          <RatingScale label={i.part} value={scores[key(i)]} onChange={(n) => setScores((s) => ({ ...s, [key(i)]: n }))} />
+          <RatingScale label={i.part} ends={partEnds(i.part)} value={scores[key(i)]} onChange={(n) => setScores((s) => ({ ...s, [key(i)]: n }))} />
         </View>
       ))}
       <Button label={left ? `${left} to go` : 'Send'} disabled={left > 0} onPress={() => onSend(scores)} />

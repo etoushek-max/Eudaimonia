@@ -13,6 +13,7 @@ import {
   MAX_PART_NAME,
   PART_HINTS,
   parseAreaDetail,
+  partEnds,
   type AreaDetail,
 } from '@/lib/area-detail';
 
@@ -79,7 +80,8 @@ export function AreaDetailForm({
           Zoom in on {area}
         </ThemedText>
         <ThemedText themeColor="textSecondary">
-          {overall ? `You rated ${area} ${overall}/10 overall. ` : ''}How satisfied are you with each part of it? Skip
+          {overall ? `You rated ${area} ${overall}/10 overall. ` : ''}How is each part of it going? 1 is
+          far from what you want, 10 is just how you want it. Skip
           any that don’t apply, and add anything that’s missing.
         </ThemedText>
       </View>
@@ -120,6 +122,7 @@ export function AreaDetailForm({
             ) : null}
             <RatingScale
               label={part}
+              ends={partEnds(part)}
               value={scores[part]}
               onChange={(n) => setScores((s) => ({ ...s, [part]: n }))}
             />

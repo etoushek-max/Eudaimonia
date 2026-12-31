@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { type ComponentRef, useContext, useRef, useState } from 'react';
+import { type ComponentRef, createContext, useCallback, useContext, useRef, useState } from 'react';
 import {
   Alert,
   Dimensions,
@@ -20,6 +20,11 @@ import { useTheme } from '@/hooks/use-theme';
 import { showDialog } from './dialog';
 import { ThemedText } from './themed-text';
 
+type ViewRef = ComponentRef<typeof View>;
+const ScrollToContext = createContext<(target: ViewRef | null) => void>(() => {});
+/** Scrolls the surrounding Screen so a view sits at the top. */
+export const useScrollTo = () => useContext(ScrollToContext);
+
 export function Screen({
   children,
   scroll = true,
@@ -39,7 +44,15 @@ export function Screen({
   // includes the tab bar's height. While typing, the bar is behind the keyboard.
   const insets = useSafeAreaInsets();
   const typing = useKeyboardVisible();
-  const frame = useRef<ComponentRef<typeof View>>(null);
+  const frame = useRef<ViewRef>(null);
+  const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const content = useRef<ViewRef>(null);
+  const scrollTo = useCallback((target: ViewRef | null) => {
+    if (!target || !content.current) return;
+    target.measureLayout(content.current, (_x, y) =>
+      scroller.current?.scrollTo({ y: Math.max(0, y - Spacing.two), animated: true }),
+    );
+  }, []);
   const [underTabBar, setUnderTabBar] = useState(false);
   const fixedTab = !scroll && !underHeader && Platform.OS !== 'web';
   const measure = () =>
@@ -53,6 +66,8 @@ export function Screen({
       : Spacing.two;
   const inner = (
     <View
+      ref={content}
+      collapsable={false}
       style={[
         styles.inner,
         underHeader && styles.innerUnderHeader,
@@ -76,11 +91,12 @@ export function Screen({
         keyboardVerticalOffset={underHeader ? headerHeight : 0}>
         {scroll ? (
           <ScrollView
+            ref={scroller}
             contentContainerStyle={styles.scroll}
             // A tap on a button while typing presses it, instead of only closing the keyboard.
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode="on-drag">
-            {inner}
+            <ScrollToContext value={scrollTo}>{inner}</ScrollToContext>
           </ScrollView>
         ) : (
           inner

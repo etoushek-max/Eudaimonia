@@ -11,6 +11,7 @@ import { parseHabits } from '@/lib/profile';
 import { parsePulse, type Pulse } from '@/lib/pulse';
 import { parseReminderSettings, type ReminderSettings } from '@/lib/reminders';
 import { EMPTY_DATA, type AppData, type ChatMessage, type Habit, type LogStatus } from '@/lib/types';
+import { clearOnboardingDraft } from '@/state/onboarding-draft';
 
 const STORAGE_KEY = 'eudaimonia:v1';
 
@@ -188,7 +189,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   );
   const markLookBack = useCallback(() => setData((d) => ({ ...d, lookBackAt: new Date().toISOString() })), []);
   const setReminders = useCallback((reminders: ReminderSettings) => setData((d) => ({ ...d, reminders })), []);
-  const resetAll = useCallback(() => setData(EMPTY_DATA), []);
+  const resetAll = useCallback(() => {
+    clearOnboardingDraft();
+    setData(EMPTY_DATA);
+  }, []);
   const replaceData = useCallback((next: AppData) => setData(cleanData(next)), []);
 
   const value = useMemo(

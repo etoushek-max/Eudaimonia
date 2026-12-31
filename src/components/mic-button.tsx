@@ -13,6 +13,7 @@ import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { authHeader } from '@/lib/supabase';
 import { readRecording, RECORDING_OPTIONS } from '@/lib/voice';
+import { useAuth } from '@/state/auth';
 
 const MAX_MS = 5 * 60 * 1000;
 const BARS = [0.45, 0.75, 1, 0.75, 0.45];
@@ -43,9 +44,20 @@ const clock = (ms: number) => {
 /**
  * Tap to record, tap again to stop. The transcript goes into the text box so it can be fixed before sending.
  * While recording, a halo pulses with their voice and a "Listening…" pill shows the time and live level,
- * so it's clear the mic is picking them up.
+ * so it's clear the mic is picking them up. Hidden until they sign in (when accounts are on): the server
+ * only transcribes for signed-in people, and nobody should talk for minutes and then lose it.
  */
-export function MicButton({ onText, disabled }: { onText: (text: string) => void; disabled?: boolean }) {
+export function MicButton(props: { onText: (text: string) => void; disabled?: boolean }) {
+  return useVoiceAvailable() ? <Recorder {...props} /> : null;
+}
+
+/** Whether voice answers work right now. */
+export function useVoiceAvailable(): boolean {
+  const { enabled, session } = useAuth();
+  return !enabled || !!session;
+}
+
+function Recorder({ onText, disabled }: { onText: (text: string) => void; disabled?: boolean }) {
   const theme = useTheme();
   const recorder = useAudioRecorder(RECORDING_OPTIONS);
   const status = useAudioRecorderState(recorder, 100);

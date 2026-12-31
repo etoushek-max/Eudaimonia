@@ -1,12 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, TextInput, useWindowDimensions, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText, TSpan } from 'react-native-svg';
 
 import { ChooseAreas } from '@/components/life-map-areas';
-import { MicButton } from '@/components/mic-button';
+import { MicButton, useVoiceAvailable } from '@/components/mic-button';
 import { PhilosopherGuide } from '@/components/philosopher-guide';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Pill, Row } from '@/components/ui';
+import { Button, Card, Pill, Row, useScrollTo } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
@@ -20,6 +20,7 @@ import {
   guideWhy,
 } from '@/lib/guide';
 import { FOCUS_PICK, isComplete, LIFE_AREAS, orderAreas, wheelLabel, type LifeMap } from '@/lib/life-map';
+import type { FormDraft, FormStep } from '@/lib/onboarding-draft';
 
 
 function point(cx: number, cy: number, r: number, angle: number) {
@@ -165,37 +166,50 @@ export function LifeMapWheel({
   );
 }
 
-type Step = 'choose' | 'rate' | 'focus' | 'why';
-
 /** Onboarding's first step (and retakes), guided by the philosopher: choose areas, rate each against their potential, pick the two that would make the biggest difference, say why. */
 export function LifeMapForm({
   initial,
   previous,
   retake,
+  draft,
+  onDraft,
   onDone,
   onCancel,
 }: {
   initial?: LifeMap | null;
   previous?: LifeMap | null;
   retake?: boolean;
+  /** Where they left off, if the app closed part-way. */
+  draft?: FormDraft | null;
+  /** Called as they go, so their progress can be saved. */
+  onDraft?: (draft: FormDraft) => void;
   onDone: (map: LifeMap) => void;
   onCancel?: () => void;
 }) {
   const theme = useTheme();
   const ours = new Set(LIFE_AREAS.map((a) => a.name));
   const startAreas = initial ? orderAreas(Object.keys(initial.scores)) : [];
-  const [step, setStep] = useState<Step>('choose');
-  const [areas, setAreas] = useState<string[]>(startAreas);
+  const [step, setStep] = useState<FormStep>(draft?.step ?? 'choose');
+  const [areas, setAreas] = useState<string[]>(draft?.areas ?? startAreas);
   // Their own areas stay listed (to re-select) even when unticked.
-  const [custom, setCustom] = useState<string[]>(startAreas.filter((a) => !ours.has(a)));
+  const [custom, setCustom] = useState<string[]>(draft?.custom ?? startAreas.filter((a) => !ours.has(a)));
   const [scores, setScores] = useState<Record<string, number | undefined>>(
-    initial?.scale === 'potential' ? initial.scores : {},
+    draft?.scores ?? (initial?.scale === 'potential' ? initial.scores : {}),
   );
-  const [index, setIndex] = useState(0);
-  const [focus, setFocus] = useState<string[]>(initial?.focus ?? []);
-  const [whyNow, setWhyNow] = useState(retake ? '' : (initial?.whyNow ?? ''));
+  const [index, setIndex] = useState(draft?.index ?? 0);
+  const [focus, setFocus] = useState<string[]>(draft?.focus ?? initial?.focus ?? []);
+  const [whyNow, setWhyNow] = useState(draft?.whyNow ?? (retake ? '' : (initial?.whyNow ?? '')));
   const [nudged, setNudged] = useState(false);
-  const [said, setSaid] = useState(guideIntro(!!retake));
+  const [said, setSaid] = useState(() =>
+    draft?.step === 'rate'
+      ? guideAsk(orderAreas(draft.areas)[draft.index])
+      : draft?.step === 'focus'
+        ? GUIDE_FOCUS
+        : draft?.step === 'why'
+          ? guideWhy(!!retake)
+          : guideIntro(!!retake),
+  );
+  const voice = useVoiceAvailable();
   const advance = useRef<ReturnType<typeof setTimeout> | null>(null);
   // True while a rating is about to move them on by itself (so no "Next area" button is needed).
   const [advancing, setAdvancing] = useState(false);
@@ -204,11 +218,32 @@ export function LifeMapForm({
     if (advance.current) clearTimeout(advance.current);
   }, []);
 
+  // Each new step starts at Theo's speech bubble (the first one starts at the top of the screen).
+  const guide = useRef<ComponentRef<typeof View>>(null);
+  const scrollTo = useScrollTo();
+  const shownStep = useRef<FormStep>('choose');
+  useEffect(() => {
+    if (shownStep.current === step) return;
+    shownStep.current = step;
+    const t = setTimeout(() => scrollTo(guide.current), 80);
+    return () => clearTimeout(t);
+  }, [step, scrollTo]);
+
+  // Report progress as they go, so it can be picked up again if the app closes.
+  const report = useRef(onDraft);
+  useEffect(() => {
+    report.current = onDraft;
+  });
+  useEffect(() => {
+    const rated = Object.fromEntries(Object.entries(scores).filter((e): e is [string, number] => e[1] !== undefined));
+    report.current?.({ step, areas, custom, scores: rated, index, focus, whyNow });
+  }, [step, areas, custom, scores, index, focus, whyNow]);
+
   const ordered = orderAreas(areas);
   const current = ordered[index];
   const allRated = isComplete(ordered, scores);
 
-  const goTo = (s: Step) => {
+  const goTo = (s: FormStep) => {
     setStep(s);
     if (s === 'rate') {
       setIndex(0);
@@ -259,7 +294,9 @@ export function LifeMapForm({
   return (
     <View style={styles.wrap}>
       <ThemedText type="subtitle">{retake ? 'Update your life map' : 'Your life map'}</ThemedText>
-      <PhilosopherGuide message={said} />
+      <View ref={guide} collapsable={false}>
+        <PhilosopherGuide message={said} />
+      </View>
 
       {(ordered.length > 0 || step === 'choose') && (
         <View style={styles.wheel}>
@@ -304,15 +341,12 @@ export function LifeMapForm({
                 {LIFE_AREAS.find((a) => a.name === current)!.hint}
               </ThemedText>
             )}
-            <RatingScale label={current} value={scores[current]} onChange={rate} />
-            <Row style={styles.between}>
-              <ThemedText type="small" themeColor="textSecondary">
-                Far from it
-              </ThemedText>
-              <ThemedText type="small" themeColor="textSecondary">
-                My full potential
-              </ThemedText>
-            </Row>
+            <RatingScale
+              label={current}
+              ends={['Far from it', 'My full potential']}
+              value={scores[current]}
+              onChange={rate}
+            />
           </Card>
           <Row>
             <Button
@@ -381,7 +415,13 @@ export function LifeMapForm({
           <View style={styles.answer}>
             <TextInput
               style={[styles.input, { color: theme.text, backgroundColor: theme.backgroundElement }]}
-              placeholder={retake ? 'Type, or tap 🎙 to talk' : 'Take your time. Type, or tap 🎙 and just talk it through.'}
+              placeholder={
+                retake
+                  ? 'Type, or tap 🎙 to talk'
+                  : voice
+                    ? 'Take your time. Type, or tap 🎙 and just talk it through.'
+                    : 'Take your time. Type, or tap the microphone on your keyboard and just talk it through.'
+              }
               placeholderTextColor={theme.textSecondary}
               value={whyNow}
               onChangeText={setWhyNow}
@@ -432,15 +472,18 @@ function Legend() {
 /** A row of 1–10 taps; the dots up to the chosen value are outlined. */
 export function RatingScale({
   label,
+  ends,
   value,
   onChange,
 }: {
   label: string;
+  /** What 1 and 10 mean, shown under the row. */
+  ends?: readonly [string, string];
   value: number | undefined;
   onChange: (n: number) => void;
 }) {
   const theme = useTheme();
-  return (
+  const row = (
     <View style={styles.scale}>
       {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => {
         const on = value === n;
@@ -466,6 +509,20 @@ export function RatingScale({
       })}
     </View>
   );
+  if (!ends) return row;
+  return (
+    <View style={styles.scaleWrap}>
+      {row}
+      <Row style={styles.between}>
+        <ThemedText type="small" themeColor="textSecondary">
+          1 = {ends[0]}
+        </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary">
+          10 = {ends[1]}
+        </ThemedText>
+      </Row>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -479,6 +536,7 @@ const styles = StyleSheet.create({
   },
   legend: { justifyContent: 'center', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   swatch: { width: 12, height: 12, borderRadius: 3 },
+  scaleWrap: { gap: Spacing.one },
   scale: { flexDirection: 'row', gap: 4 },
   dot: {
     flex: 1,

@@ -36,7 +36,7 @@ export const PART_HINTS: Readonly<Record<string, string>> = {
   Focus: 'Being able to concentrate on what matters without getting pulled away.',
   'Work hours': 'How much of your life work takes up, and whether that feels right.',
   'Free time': 'Having time that’s truly yours, and using it in ways you enjoy.',
-  Mood: 'How you feel most days: lighter or heavier.',
+  Mood: 'How you feel most days, from heavy to light.',
   Stress: 'How much pressure you carry, and how well you come down from it.',
   Worry: 'How much your mind runs on what might go wrong.',
   'Self-talk': 'How you speak to yourself, especially when things go badly.',
@@ -72,6 +72,23 @@ export const PART_HINTS: Readonly<Record<string, string>> = {
   Rest: 'Real rest: switching off and recovering, not just collapsing.',
   'Holidays & breaks': 'Getting proper time away.',
 };
+
+/** What 1 and 10 mean. 10 is always the good end, which needs saying for parts like Stress or Debt. */
+const DEFAULT_ENDS = ['Not how I want it', 'Just how I want it'] as const;
+const PART_ENDS: Readonly<Record<string, readonly [string, string]>> = {
+  Mood: ['Mostly heavy', 'Mostly light'],
+  Stress: ['Overwhelmed', 'Calm, in control'],
+  Worry: ['Always worried', 'Rarely worried'],
+  'Self-talk': ['Harsh', 'Kind'],
+  'Asking for help': ['Very hard', 'Easy'],
+  'Body image': ['Hard on myself', 'At peace with it'],
+  'Health & pain': ['A daily struggle', 'Feeling well'],
+  Screens: ['Far from right', 'Just right'],
+  'Work hours': ['Far from right', 'Just right'],
+  Debt: ['Weighing on me', 'Under control'],
+  'Money worry': ['Always on my mind', 'Rarely on my mind'],
+};
+export const partEnds = (part: string): readonly [string, string] => PART_ENDS[part] ?? DEFAULT_ENDS;
 
 /** Parts that were renamed: ratings saved under the old name carry over. */
 const RENAMED: Readonly<Record<string, Readonly<Record<string, string>>>> = {
@@ -138,6 +155,14 @@ export function parseAreaDetail(input: unknown): AreaDetail | null {
   };
 }
 
+/**
+ * Breakdowns sent to the server. One it can't read (say, an area added in a newer app than the server)
+ * is left out, so it never stops someone from talking to their coach.
+ */
+export function parseAreaDetails(input: unknown, max: number): AreaDetail[] {
+  return Array.isArray(input) ? input.slice(0, max).flatMap((d) => parseAreaDetail(d) ?? []) : [];
+}
+
 /** The most recent breakdown for each area. */
 export function latestDetails(details: AreaDetail[]): Map<string, AreaDetail> {
   const latest = new Map<string, AreaDetail>();
@@ -180,7 +205,7 @@ export function areaDetailSummary(details: AreaDetail[], map: LifeMap | null): s
     const head = `${d.area} (${overall ? `overall ${overall}/10, ` : ''}broken down ${d.takenAt.slice(0, 10)})`;
     return `- ${head}: ${parts.join(', ')}.${most}`;
   });
-  return ['Area breakdowns ("zoom in") — the parts behind an area score, 1–10:', ...lines].join('\n');
+  return ['Area breakdowns ("zoom in") — the parts behind an area score, 1–10. 10 is always the good end (a high Stress, Worry or Debt score means it is going well, not that there is a lot of it):', ...lines].join('\n');
 }
 
 /**

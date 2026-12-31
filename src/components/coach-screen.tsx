@@ -43,6 +43,7 @@ import { followThroughSummary } from '@/lib/discipline';
 import type { AreaDetail } from '@/lib/area-detail';
 import type { Influences } from '@/lib/influences';
 import type { LifeMap } from '@/lib/life-map';
+import type { FormDraft } from '@/lib/onboarding-draft';
 import { extractProfile, messageText, withoutProfile } from '@/lib/profile';
 import { todaySummary } from '@/lib/progress';
 import { hasPulseRequest, pulseAnswer, recentPulses, type Pulse } from '@/lib/pulse';
@@ -51,6 +52,7 @@ import { extractWeekPlan, weekSummary, withoutWeekPlan } from '@/lib/week';
 import { HOME } from '@/lib/routes';
 import { startingSteps, stepPrompt } from '@/lib/starting-steps';
 import { useAuth } from '@/state/auth';
+import { clearOnboardingDraft, loadOnboardingDraft, saveOnboardingDraft } from '@/state/onboarding-draft';
 import { useReminders } from '@/state/reminders';
 import { useStore } from '@/state/store';
 
@@ -96,6 +98,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const [showStart, setShowStart] = useState(false);
   // A retake's message to Theo waits until its zoom-ins are done, so he sees the new parts.
   const [retakeMap, setRetakeMap] = useState<LifeMap | null>(null);
+  // First-time onboarding is saved as they go, so leaving the app brings them back to the same place.
+  const [formDraft, setFormDraft] = useState<FormDraft | null>(null);
+  const [draftReady, setDraftReady] = useState(!onboarding);
   // "Already have an account? Sign in" at the very start of onboarding.
   const [returning, setReturning] = useState(false);
   const auth = useAuth();
@@ -113,6 +118,40 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const today = dateKey();
   const thread = data.coachThread;
   const saveThread = setCoachThread;
+
+  const firstTime = !data.profile && data.lifeMaps.length === 0 && data.coachThread.length === 0;
+  useEffect(() => {
+    if (!onboarding) return;
+    loadOnboardingDraft().then((d) => {
+      if (d) {
+        setFormDraft(d.form);
+        setPendingMap(d.map);
+        if (d.stage === 'zoom') setZoomQueue(d.zoomQueue);
+        setShowStart(d.stage === 'start');
+        setShowInfluences(d.stage === 'influences');
+      }
+      setDraftReady(true);
+    });
+  }, [onboarding]);
+  useEffect(() => {
+    if (!onboarding || !loaded || !draftReady) return;
+    if (!firstTime) {
+      clearOnboardingDraft(); // The map is saved for good now.
+      return;
+    }
+    const stage = !pendingMap
+      ? 'form'
+      : zoomQueue?.length
+        ? 'zoom'
+        : showStart
+          ? 'start'
+          : showInfluences
+            ? 'influences'
+            : 'form';
+    if (formDraft || pendingMap) {
+      saveOnboardingDraft({ form: formDraft, map: pendingMap, zoomQueue: zoomQueue ?? [], stage });
+    }
+  }, [onboarding, loaded, draftReady, firstTime, formDraft, pendingMap, zoomQueue, showStart, showInfluences]);
 
   // Once a day, when they open the app, Theo starts the check-in himself.
   const hasProfile = !!data.profile;
@@ -272,8 +311,9 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const savedPlan = !!lastText && withoutWeekPlan(lastText).hadPlan;
   const savedHabits = !!lastText && withoutProfile(lastText).hadProfile && data.habits.length > 0;
   const offerCalendar = (savedPlan || savedHabits) && calendarDone !== thread.length;
-  if (!loaded) return <Screen scroll={false}>{null}</Screen>;
+  if (!loaded || !draftReady) return <Screen scroll={false}>{null}</Screen>;
 
+  // Each screen below has its own key, so moving on always starts at the top of the new one.
   // Onboarding starts visually with the life map, not a blank chat. ?lifemap=retake re-measures it.
   if (!onboarding && params.influences === 'edit') {
     const leave = () => {
@@ -282,7 +322,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       router.navigate(data.profile ? '/settings' : HOME);
     };
     return (
-      <Screen>
+      <Screen key="influences-edit">
         <InfluencesForm
           initial={data.influences}
           finishLabel="Save"
@@ -298,7 +338,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
 
   if (onboarding && revisit === 'influences') {
     return (
-      <Screen>
+      <Screen key="influences-revisit">
         <SetupBar onBack={() => setRevisit('map')} />
         <InfluencesForm
           initial={data.influences}
@@ -313,7 +353,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   }
   if (onboarding && revisit === 'map') {
     return (
-      <Screen>
+      <Screen key="map-revisit">
         <SetupBar />
         <LifeMapForm
           initial={data.lifeMaps.at(-1) ?? null}
@@ -333,7 +373,6 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   }
 
   const retake = !onboarding && params.lifemap === 'retake';
-  const firstTime = !data.profile && data.lifeMaps.length === 0 && data.coachThread.length === 0;
 
   // After the focus areas: zoom into each, one at a time (they can skip one), then see where to start.
   const zoomArea = zoomQueue?.[0];
@@ -345,7 +384,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       if (rest.length === 0) setShowStart(true);
     };
     return (
-      <Screen>
+      <Screen key={`zoom-${zoomArea}`}>
         {onboarding && <SetupBar />}
         <PhilosopherGuide
           message={`Let's zoom in on ${zoomArea}${
@@ -378,7 +417,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
       }
     };
     return (
-      <Screen>
+      <Screen key="start">
         {onboarding && <SetupBar />}
         <PhilosopherGuide
           message={
@@ -394,7 +433,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   }
   if (firstTime && pendingMap && showInfluences && !retake) {
     return (
-      <Screen>
+      <Screen key="influences">
         <SetupBar onBack={() => setShowInfluences(false)} />
         <InfluencesForm
           initial={data.influences}
@@ -414,7 +453,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   if (retake || firstTime) {
     const latest = data.lifeMaps.at(-1) ?? null;
     return (
-      <Screen>
+      <Screen key="map">
         {onboarding && (
           <SetupBar
             left={
@@ -433,6 +472,8 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           retake={retake && !!latest}
           initial={retake ? latest : pendingMap}
           previous={retake ? latest : null}
+          draft={onboarding && !pendingMap ? formDraft : null}
+          onDraft={onboarding ? setFormDraft : undefined}
           onCancel={retake ? () => router.setParams({ lifemap: undefined }) : undefined}
           onDone={(map) => {
             const toZoom = map.focus.filter((a) => a in AREA_PARTS);
@@ -461,7 +502,7 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   }
 
   return (
-    <Screen scroll={false}>
+    <Screen key="chat" scroll={false}>
       {/* Screen keeps all of this above the keyboard. */}
       <View style={styles.flex}>
         {onboarding && !typing && <SetupBar onBack={busy ? undefined : () => setRevisit('influences')} />}

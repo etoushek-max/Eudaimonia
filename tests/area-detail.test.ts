@@ -6,6 +6,8 @@ import {
   latestDetails,
   nextZoomIn,
   parseAreaDetail,
+  parseAreaDetails,
+  partEnds,
   PART_HINTS,
   type AreaDetail,
 } from '../src/lib/area-detail';
@@ -84,5 +86,16 @@ assert.equal(nextZoomIn(retake, map, both, '2026-12-26'), 'Body');
 const retakeNoFocus: LifeMap = { ...retake, focus: [] };
 assert.equal(nextZoomIn(retakeNoFocus, map, both, '2026-12-26'), 'Time & attention');
 assert.equal(nextZoomIn(null, null, [], '2026-11-27'), null);
+
+// The server skips a breakdown it can't read instead of refusing the whole message.
+const mind = { ...body, area: 'Mental health', scores: { Stress: 4 }, own: [], mostImportant: 'Stress' };
+assert.deepEqual(parseAreaDetails([body, { ...body, area: 'Not an area yet' }, mind], 24).map((d) => d.area), ['Body', 'Mental health']);
+assert.deepEqual(parseAreaDetails(undefined, 24), []);
+assert.equal(parseAreaDetails([body, mind], 1).length, 1);
+
+// 10 is always the good end, and the coach is told so.
+assert.deepEqual(partEnds('Stress'), ['Overwhelmed', 'Calm, in control']);
+assert.equal(partEnds('Back pain')[1], 'Just how I want it');
+assert.match(summary, /10 is always the good end/);
 
 console.log('area detail tests passed');
