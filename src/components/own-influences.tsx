@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
-import { MicButton } from '@/components/mic-button';
+import { MicButton, useVoiceAvailable } from '@/components/mic-button';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, Pill, Row } from '@/components/ui';
 import { Colors, Spacing } from '@/constants/theme';
@@ -38,6 +38,8 @@ export function OwnInfluences({
   onLoveCard: (card: Influence) => void;
 }) {
   const theme = useTheme();
+  // Looking someone up needs the server, which needs them signed in (like voice).
+  const canLookUp = useVoiceAvailable();
   const [query, setQuery] = useState('');
   const [check, setCheck] = useState<Check>({ state: 'idle' });
 
@@ -64,7 +66,7 @@ export function OwnInfluences({
 
   const add = async () => {
     if (!typed || full || already) return;
-    if (isPersonal(typed)) return keepAsWritten(typed);
+    if (isPersonal(typed) || !canLookUp) return keepAsWritten(typed);
     setCheck({ state: 'checking', typed });
     try {
       setCheck({ state: 'confirm', typed, matches: await identify(typed) });

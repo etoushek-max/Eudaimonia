@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
-import { dateKey } from '@/lib/dates';
+import { dateKey, dayOf } from '@/lib/dates';
 import {
   cancelReminders,
   notificationsSupported,
@@ -98,7 +98,7 @@ export function ReminderProvider({ children }: { children: ReactNode }) {
   // The coach's daily pass: fresh words when they're from another day or the habits/plan changed.
   useEffect(() => {
     if (!active || data.habits.length + data.plan.length === 0) return;
-    const fresh = lines && lines.key === key && lines.writtenAt.slice(0, 10) === today;
+    const fresh = lines && lines.key === key && dayOf(lines.writtenAt) === today;
     if (fresh || writing.current || Date.now() - lastTry.current < RETRY_MS) return;
     const t = setTimeout(async () => {
       writing.current = true;

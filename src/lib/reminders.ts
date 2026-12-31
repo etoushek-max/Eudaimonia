@@ -1,7 +1,7 @@
 // Reminders: which notifications to schedule for the next few days, and what they say.
 // The coach (cheap model) writes the words and suggests a few extra touchpoints; this code decides
 // how many, and when (spec: "AI decides what; code decides how much").
-import { dateKey, lastNDays } from './dates';
+import { dateKey, lastNDays, dayOf } from './dates';
 import { FREE_REMINDERS_PER_DAY } from './plan';
 import type { Habit, HabitLog } from './types';
 import { fromKey, isScheduled, type PlanItem } from './week';
@@ -245,7 +245,7 @@ export function planReminders(input: PlanInput): Reminder[] {
   const now = input.now ?? new Date();
   if (!s.enabled) return [];
   const today = dateKey(now);
-  const since = habits.reduce((min, h) => (h.createdAt && h.createdAt.slice(0, 10) < min ? h.createdAt.slice(0, 10) : min), today);
+  const since = habits.reduce((min, h) => (h.createdAt && dayOf(h.createdAt) < min ? dayOf(h.createdAt) : min), today);
   const backOff = ignoredCheckins(answered, now, since) >= 3;
   const days = Array.from({ length: DAYS_AHEAD }, (_, i) => {
     const d = new Date(now);

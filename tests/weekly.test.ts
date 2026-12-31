@@ -12,8 +12,8 @@ import type { PlanItem } from '../src/lib/week';
 
 // Wednesday 16 Dec 2026, evening.
 const now = new Date(2026, 11, 16, 20, 0);
-const gym: Habit = { id: 'g', name: 'Gym', area: 'Body', time: '18:00', days: [1, 3, 5], when: '', tiny: '', obstacle: '', createdAt: '2026-11-01T00:00:00Z' };
-const walk: Habit = { id: 'w', name: 'Walk', area: 'Body', time: '', when: '', tiny: '', obstacle: '', createdAt: '2026-12-15T00:00:00Z' };
+const gym: Habit = { id: 'g', name: 'Gym', area: 'Body', time: '18:00', days: [1, 3, 5], when: '', tiny: '', obstacle: '', createdAt: '2026-11-01T12:00:00Z' };
+const walk: Habit = { id: 'w', name: 'Walk', area: 'Body', time: '', when: '', tiny: '', obstacle: '', createdAt: '2026-12-15T12:00:00Z' };
 const plan: PlanItem[] = [
   { id: 'p1', title: 'Call Mum', area: 'Relationships', date: '2026-12-14', time: '', done: true },
   { id: 'p2', title: 'Book dentist', area: 'Body', date: '2026-12-17', time: '', done: false }, // tomorrow: not counted yet

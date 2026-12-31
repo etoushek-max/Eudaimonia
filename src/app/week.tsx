@@ -9,6 +9,7 @@ import { AreaColors, Colors, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { addHabitsToCalendar } from '@/lib/calendar';
 import { dateKey } from '@/lib/dates';
+import { started } from '@/lib/discipline';
 import { AREAS, type Area } from '@/lib/types';
 import { DAY_SHORT, fromKey, isScheduled, weekKeys, type PlanItem } from '@/lib/week';
 import { phoneEvents, type PhoneEvent } from '@/lib/phone-calendar';
@@ -87,7 +88,7 @@ export default function WeekScreen() {
   const keys = weekKeys(base);
   const itemsOn = (key: string) =>
     data.plan.filter((p) => p.date === key).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
-  const habitsOn = (key: string) => data.habits.filter((h) => isScheduled(h, key));
+  const habitsOn = (key: string) => data.habits.filter((h) => started(h, key) && isScheduled(h, key));
   const weekItems = data.plan.filter((p) => keys.includes(p.date));
   const shown = selected && keys.includes(selected) ? [selected] : keys;
   const title = offset === 0 ? 'This week' : offset === 1 ? 'Next week' : offset === -1 ? 'Last week' : 'Week';

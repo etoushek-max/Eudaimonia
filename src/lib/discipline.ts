@@ -1,7 +1,7 @@
 // Follow-through: are they doing what they said they would? Habits on their scheduled days, plus
 // one-off tasks they planned or promised. Shown on Progress (by week and by month) and given to Theo
 // for the weekly check-in. Plain functions, so tests run them in Node.
-import { dateKey } from './dates';
+import { dateKey, dayOf } from './dates';
 import type { AppData, Habit } from './types';
 import { fromKey, isScheduled, weekKeys } from './week';
 
@@ -20,7 +20,8 @@ export interface FollowThrough {
   tasksPlanned: number;
 }
 
-const started = (h: Habit, key: string) => !h.createdAt || h.createdAt.slice(0, 10) <= key;
+/** Habits don't count on days before they existed. */
+export const started = (h: Pick<Habit, 'createdAt'>, key: string) => !h.createdAt || dayOf(h.createdAt) <= key;
 
 /** Follow-through over a set of days (only days up to today count as planned). */
 export function followThrough(data: Data, keys: string[], label: string, today: string = dateKey()): FollowThrough {

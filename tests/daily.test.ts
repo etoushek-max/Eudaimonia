@@ -87,6 +87,10 @@ assert.equal(recentWindow([{ role: 'assistant', content: 'hi' }, { role: 'user',
 console.log('daily tests passed');
 
 // Progress helpers live with the other progress code but are tested here with the home screen's.
+import { dayOf } from '../src/lib/dates';
+import { started } from '../src/lib/discipline';
+import { LIFE_AREAS } from '../src/lib/life-map';
+import { AREAS } from '../src/lib/types';
 import { areaProgress, showingUp, theoOnArea, thenVsNow } from '../src/lib/progress';
 const log = {
   '2026-12-10': { h1: 'done' as const },
@@ -177,3 +181,13 @@ console.log('commitments ok');
   assert.ok(theoOnArea('Career', career).startsWith('You gave Career a 5 out of 10. Nothing is working on it yet.'));
   console.log('area progress ok');
 }
+
+// Habits can be filed under every life-map area, by the same name.
+assert.deepEqual([...AREAS].sort(), [...LIFE_AREAS.map((a) => a.name), 'Other'].sort());
+
+// A timestamp's day is the local one, even late in the evening; habits don't count before they existed.
+const lateEvening = new Date(2026, 11, 30, 22, 30).toISOString();
+assert.equal(dayOf(lateEvening), '2026-12-30');
+assert.equal(dayOf('nonsense'), '');
+assert.equal(started({ createdAt: lateEvening }, '2026-12-30'), true);
+assert.equal(started({ createdAt: lateEvening }, '2026-12-29'), false);

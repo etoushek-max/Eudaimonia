@@ -2,6 +2,7 @@
 // the touchpoints the coach picked this week (and why).
 import { StyleSheet, Switch, View } from 'react-native';
 
+import { dayOf } from '@/lib/dates';
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, notify, Pill, Row } from '@/components/ui';
 import { sendTestNotification } from '@/lib/notifications';
@@ -49,7 +50,7 @@ export function ReminderSettings() {
     );
   }
 
-  const nudges = lines?.nudges.filter((n) => n.date >= lines.writtenAt.slice(0, 10)) ?? [];
+  const nudges = lines?.nudges.filter((n) => n.date >= dayOf(lines.writtenAt)) ?? [];
   return (
     <Card>
       <ThemedText type="smallBold">Reminders</ThemedText>

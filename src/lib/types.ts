@@ -8,8 +8,22 @@ import type { Pulse } from './pulse';
 import type { ReminderSettings } from './reminders';
 import type { PlanItem } from './week';
 
-export type Area = 'Body' | 'Time & attention' | 'Relationships' | 'Other';
-export const AREAS: readonly Area[] = ['Body', 'Time & attention', 'Relationships', 'Other'];
+/** Where a habit or task is filed: any life-map area (same names as LIFE_AREAS), or Other. */
+export const AREAS = [
+  'Body',
+  'Mental health',
+  'Relationships',
+  'Time & attention',
+  'Career',
+  'Money',
+  'Purpose & spirituality',
+  'Contribution & service',
+  'Home & environment',
+  'Learning & growth',
+  'Play & rest',
+  'Other',
+] as const;
+export type Area = (typeof AREAS)[number];
 
 export interface Habit {
   id: string;

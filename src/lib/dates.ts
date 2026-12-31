@@ -5,6 +5,12 @@ export function dateKey(d: Date = new Date()): string {
   return `${y}-${m}-${day}`;
 }
 
+/** The local day of a saved timestamp. (Its first 10 characters are the UTC day: tomorrow, on a Toronto evening.) */
+export const dayOf = (iso: string): string => {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : dateKey(d);
+};
+
 /** The last n date keys, oldest first, ending today. */
 export function lastNDays(n: number, from: Date = new Date()): string[] {
   const days: string[] = [];

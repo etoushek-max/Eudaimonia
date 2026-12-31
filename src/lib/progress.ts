@@ -1,5 +1,5 @@
 import { dateKey, lastNDays } from './dates';
-import type { AppData, Area, Habit, HabitLog, LogStatus } from './types';
+import { AREAS, type AppData, type Area, type Habit, type HabitLog, type LogStatus } from './types';
 import { isScheduled, type PlanItem } from './week';
 
 export interface HabitStats {
@@ -39,7 +39,7 @@ export const FULL_COLOUR_AT = 20;
  * Built from total completions, so colour never fades — earned colour stays.
  */
 export function areaColour(habits: Habit[], log: HabitLog): Record<Area, number> {
-  const points: Record<Area, number> = { Body: 0, 'Time & attention': 0, Relationships: 0, Other: 0 };
+  const points = Object.fromEntries(AREAS.map((a) => [a, 0])) as Record<Area, number>;
   for (const habit of habits) {
     for (const day of Object.values(log)) {
       if (day[habit.id] === 'done') points[habit.area] += 1;
@@ -126,8 +126,8 @@ export interface AreaProgress {
 }
 
 /**
- * Habits and tasks are filed under the coach's areas (Body, Time & attention, Relationships, Other),
- * so they match a life-map area only where the names are the same.
+ * Habits and tasks are filed under the life-map area with the same name. Anything for an area they
+ * added themselves is filed under Other.
  */
 export function areaProgress(
   area: string,

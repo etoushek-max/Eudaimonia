@@ -55,6 +55,14 @@ export const AreaColors: Record<string, string> = {
   Body: '#E07A5F',
   'Time & attention': '#3D8BD9',
   Relationships: '#E0A526',
+  'Mental health': '#4F9D8F',
+  Career: '#5B6BB5',
+  Money: '#5E9C4B',
+  'Purpose & spirituality': '#B0568F',
+  'Contribution & service': '#C9503F',
+  'Home & environment': '#A9793F',
+  'Learning & growth': '#2F9FB8',
+  'Play & rest': '#E58A2B',
   Other: '#8A6FD6',
 };
 

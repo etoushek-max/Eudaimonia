@@ -2,8 +2,8 @@
 // daily check-in he opens himself. With `onboarding`: the full-screen first-run flow.
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FlatList, StyleSheet, TextInput, View } from 'react-native';
+import { type ComponentRef, useCallback, useEffect, useRef, useState } from 'react';
+import { FlatList, type ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { CalendarOffer } from '@/components/calendar-offer';
 import { CoachAvatar } from '@/components/coach-avatar';
@@ -58,6 +58,8 @@ import { useStore } from '@/state/store';
 
 // The day Theo last opened a check-in, on this device (so he greets once a day, not on every visit).
 const OPENER_KEY = 'eudaimonia:opener-day';
+/** Room for the line that introduces a question card, above the card. */
+const CARD_LEAD = 100;
 
 export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   const params = useLocalSearchParams<{
@@ -281,10 +283,24 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [params.start]);
 
+  // Follow the newest message. The scroll view's own scrollToEnd is exact; the list's estimates its
+  // row heights and can stop short of the end. A card of questions (pulse, re-rate) is taller than the
+  // screen, so it opens at its first question instead, once.
+  const contentHeight = useRef(0);
+  const cardHeight = useRef(0);
+  const cardShown = useRef(false);
+  const follow = useCallback((animated: boolean) => {
+    const scroller = list.current?.getNativeScrollRef() as unknown as ComponentRef<typeof ScrollView> | null;
+    if (!scroller) return;
+    if (!cardHeight.current) scroller.scrollToEnd({ animated });
+    else if (!cardShown.current) {
+      scroller.scrollTo({ y: Math.max(0, contentHeight.current - cardHeight.current - CARD_LEAD), animated: false });
+    }
+  }, []);
   useEffect(() => {
-    const t = setTimeout(() => list.current?.scrollToEnd({ animated: true }), 50);
+    const t = setTimeout(() => follow(true), 50);
     return () => clearTimeout(t);
-  }, [thread.length, busy, typing]);
+  }, [thread.length, busy, typing, follow]);
 
   // Onboarding: once the life map and "make it yours" are saved (and they're signed in, when accounts
   // are on), the first session opens from their map without another tap.
@@ -307,6 +323,19 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
   // "Where are these parts now?" in the weekly check-in.
   const rerate = lastText && !askPulse ? extractRerate(lastText, data.areaDetails) : [];
   const choices = lastText && !askPulse && !rerate.length ? extractChoices(lastText) : null;
+  const questionCard = askPulse || rerate.length > 0;
+  useEffect(() => {
+    cardShown.current = false;
+    if (!questionCard) {
+      cardHeight.current = 0;
+      return;
+    }
+    // Once it has settled, leave the scrolling to them.
+    const t = setTimeout(() => {
+      cardShown.current = true;
+    }, 600);
+    return () => clearTimeout(t);
+  }, [questionCard, thread.length]);
   // The coach just saved a plan or habits: offer to put them in the calendar (once per reply).
   const savedPlan = !!lastText && withoutWeekPlan(lastText).hadPlan;
   const savedHabits = !!lastText && withoutProfile(lastText).hadProfile && data.habits.length > 0;
@@ -521,36 +550,47 @@ export function CoachScreen({ onboarding = false }: { onboarding?: boolean }) {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           // Open at the latest message, and follow new ones as they arrive.
-          onContentSizeChange={() => list.current?.scrollToEnd({ animated: false })}
+          onContentSizeChange={(_w, h) => {
+            contentHeight.current = h;
+            follow(false);
+          }}
           ListEmptyComponent={
             <Intro tab="coach" hasProfile={!!data.profile} hasHabits={data.habits.length > 0} onStart={send} />
           }
           renderItem={({ item }) => <Bubble message={item} />}
           ListFooterComponent={
             <>
-              {askPulse && (
-                <PulseCard
-                  key={thread.length}
-                  previous={recentPulses(data.pulses)[0] ?? null}
-                  onSend={(p) => {
-                    addPulse(p);
-                    send(pulseAnswer(p), undefined, undefined, undefined, p);
-                  }}
-                />
-              )}
-              {rerate.length > 0 && (
-                <RerateCard
-                  key={thread.length}
-                  items={rerate}
-                  onSend={(scores) => {
-                    const fresh = applyRerate(
-                      data.areaDetails,
-                      rerate.flatMap((i) => (scores[`${i.area}|${i.part}`] ? [{ area: i.area, part: i.part, score: scores[`${i.area}|${i.part}`] }] : [])),
-                    );
-                    fresh.forEach(addAreaDetail);
-                    send(rerateAnswer(rerate, scores), undefined, undefined, undefined, undefined, fresh);
-                  }}
-                />
+              {questionCard && (
+                <View
+                  onLayout={(e) => {
+                    cardHeight.current = e.nativeEvent.layout.height;
+                    follow(false);
+                  }}>
+                  {askPulse && (
+                    <PulseCard
+                      key={thread.length}
+                      previous={recentPulses(data.pulses)[0] ?? null}
+                      onSend={(p) => {
+                        addPulse(p);
+                        send(pulseAnswer(p), undefined, undefined, undefined, p);
+                      }}
+                    />
+                  )}
+                  {rerate.length > 0 && (
+                    <RerateCard
+                      key={thread.length}
+                      items={rerate}
+                      onSend={(scores) => {
+                        const fresh = applyRerate(
+                          data.areaDetails,
+                          rerate.flatMap((i) => (scores[`${i.area}|${i.part}`] ? [{ area: i.area, part: i.part, score: scores[`${i.area}|${i.part}`] }] : [])),
+                        );
+                        fresh.forEach(addAreaDetail);
+                        send(rerateAnswer(rerate, scores), undefined, undefined, undefined, undefined, fresh);
+                      }}
+                    />
+                  )}
+                </View>
               )}
               {choices && <QuickReplies key={thread.length} choices={choices} onSend={(t) => send(t)} />}
               {offerCalendar && (
